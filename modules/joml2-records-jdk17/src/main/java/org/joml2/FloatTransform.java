@@ -1,0 +1,6491 @@
+// Copyright (c) 2015-2026 JOML
+// SPDX-License-Identifier: MIT
+package org.joml2;
+
+import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
+import java.nio.DoubleBuffer;
+import java.nio.ByteOrder;
+import org.joml2.internal.unsafe.UnsafeCopy;
+import static org.joml2.internal.unsafe.UnsafeOpsHolder.U;
+
+/**
+ * Immutable transform of single-precision {@code float} components.
+ * <p>
+ * Operations leave their operands unchanged. If the result equals an operand, JOML may return that
+ * operand.
+ * <p>
+ * Its rotation is a unit quaternion. Every operation that applies, composes, inverts or converts
+ * this transform assumes its rotation has unit length and does not divide it out. A value that has
+ * drifted from unit length (after many multiplications, say) gives wrong results rather than an
+ * error: {@code normalize} it first.
+ * <p>
+ * {@code equals} compares component bits using {@code Float.floatToIntBits}. It distinguishes
+ * {@code 0.0} from {@code -0.0} and treats all NaNs as equal. {@code hashCode} uses the same bit
+ * patterns.
+ * <p>
+ * {@code equalsEpsilon} checks each component against the tolerance. A NaN never matches. Even
+ * equal infinities fail this test because {@code Inf - Inf} is NaN. An infinity matches a finite
+ * value only if {@code epsilon} is infinite.
+ *
+ * @param tX the {@code tX} component
+ * @param tY the {@code tY} component
+ * @param tZ the {@code tZ} component
+ * @param rX the {@code rX} component
+ * @param rY the {@code rY} component
+ * @param rZ the {@code rZ} component
+ * @param rW the {@code rW} component
+ * @param sX the {@code sX} component
+ * @param sY the {@code sY} component
+ * @param sZ the {@code sZ} component
+ */
+public record FloatTransform(float tX, float tY, float tZ, float rX, float rY, float rZ, float rW, float sX, float sY, float sZ) {
+    /** Bytes per value in the default {@code store}/{@code load} layout. */
+    public static final int BYTES = 40;
+
+    /**
+     * Canonical constructor.
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param tX the {@code tX} component
+     * @param tY the {@code tY} component
+     * @param tZ the {@code tZ} component
+     * @param rX the {@code rX} component
+     * @param rY the {@code rY} component
+     * @param rZ the {@code rZ} component
+     * @param rW the {@code rW} component
+     * @param sX the {@code sX} component
+     * @param sY the {@code sY} component
+     * @param sZ the {@code sZ} component
+     */
+    public FloatTransform(float tX, float tY, float tZ, float rX, float rY, float rZ, float rW, float sX, float sY, float sZ) {
+        this.tX = tX;
+        this.tY = tY;
+        this.tZ = tZ;
+        this.rX = rX;
+        this.rY = rY;
+        this.rZ = rZ;
+        this.rW = rW;
+        this.sX = sX;
+        this.sY = sY;
+        this.sZ = sZ;
+    }
+
+    /**
+     * Create a new instance initialized to the identity transform.
+     * <p>
+     * Valid input: no input required.
+     */
+    public FloatTransform() {
+        this(0, 0, 0, 0, 0, 0, 1, 1, 1, 1);
+    }
+
+    /**
+     * Create a transform from its translation, rotation and scale.
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param translation the translation
+     * @param rotation the rotation quaternion, taken as given (not normalized)
+     * @param scale the scale along each local axis
+     */
+    public FloatTransform(Float3 translation, FloatQuat rotation, Float3 scale) {
+        this(translation.x(), translation.y(), translation.z(), rotation.x(), rotation.y(), rotation.z(), rotation.w(), scale.x(), scale.y(), scale.z());
+    }
+
+    /**
+     * Create an array of {@code length} elements and fill it with a value whose components are all
+     * zero.
+     * <p>
+     * This method fills a regular array. The value variant ({@code joml2-value}) can also store
+     * elements inline.
+     * <p>
+     * Valid input: {@code length} must not be negative.
+     *
+     * @param length the number of elements
+     * @return the new array
+     * @throws NegativeArraySizeException if {@code length} is negative
+     */
+    public static FloatTransform[] newArray(int length) {
+        FloatTransform[] a = new FloatTransform[length];
+        java.util.Arrays.fill(a, new FloatTransform(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        return a;
+    }
+
+    /**
+     * Create an array of {@code length} elements and fill it with {@code init}.
+     * <p>
+     * This method fills a regular array. The value variant ({@code joml2-value}) can also store
+     * elements inline.
+     * <p>
+     * Valid input: {@code length} must not be negative.
+     *
+     * @param length the number of elements
+     * @param init the initial value of each element
+     * @return the new array
+     * @throws NullPointerException if {@code init} is null
+     * @throws NegativeArraySizeException if {@code length} is negative
+     */
+    public static FloatTransform[] newArray(int length, FloatTransform init) {
+        java.util.Objects.requireNonNull(init, "init");
+        FloatTransform[] a = new FloatTransform[length];
+        java.util.Arrays.fill(a, init);
+        return a;
+    }
+
+    /** {@return the {@code tX} component} <p>Valid input: any value, including NaN and infinities. */
+    public float tX() { return tX; }
+
+    /** {@return the {@code tY} component} <p>Valid input: any value, including NaN and infinities. */
+    public float tY() { return tY; }
+
+    /** {@return the {@code tZ} component} <p>Valid input: any value, including NaN and infinities. */
+    public float tZ() { return tZ; }
+
+    /** {@return the {@code rX} component} <p>Valid input: any value, including NaN and infinities. */
+    public float rX() { return rX; }
+
+    /** {@return the {@code rY} component} <p>Valid input: any value, including NaN and infinities. */
+    public float rY() { return rY; }
+
+    /** {@return the {@code rZ} component} <p>Valid input: any value, including NaN and infinities. */
+    public float rZ() { return rZ; }
+
+    /** {@return the {@code rW} component} <p>Valid input: any value, including NaN and infinities. */
+    public float rW() { return rW; }
+
+    /** {@return the {@code sX} component} <p>Valid input: any value, including NaN and infinities. */
+    public float sX() { return sX; }
+
+    /** {@return the {@code sY} component} <p>Valid input: any value, including NaN and infinities. */
+    public float sY() { return sY; }
+
+    /** {@return the {@code sZ} component} <p>Valid input: any value, including NaN and infinities. */
+    public float sZ() { return sZ; }
+
+    /**
+     * Create the rotation of {@code angle} radians about the axis {@code axis}, combined with a
+     * translation by {@code translation}.
+     * <p>
+     * Valid input: {@code axis} must have unit length.
+     *
+     * @param axis the rotation axis
+     * @param angle the angle in radians
+     * @param translation the translation
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromAxisAngle(Float3 axis, float angle, Float3 translation) {
+        float axisX = axis.x();
+        float axisY = axis.y();
+        float axisZ = axis.z();
+        float translationX = translation.x();
+        float translationY = translation.y();
+        float translationZ = translation.z();
+        float _t0 = 0.5f * angle;
+        float _t1 = Math.sinWithCos(_t0);
+        return new FloatTransform(translationX, translationY, translationZ, axisX * _t1, axisY * _t1, axisZ * _t1, Math.cosWithSin(_t0), 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create the rotation of {@code angle} radians about the axis ({@code axisX}, {@code axisY},
+     * {@code axisZ}), combined with a translation by ({@code translationX}, {@code translationY},
+     * {@code translationZ}).
+     * <p>
+     * Valid input: {@code (axisX, axisY, axisZ)} must have unit length.
+     *
+     * @param axisX the {@code x} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @param axisY the {@code y} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @param axisZ the {@code z} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @param angle the angle in radians
+     * @param translationX the {@code x} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationY the {@code y} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationZ the {@code z} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromAxisAngle(float axisX, float axisY, float axisZ, float angle, float translationX, float translationY, float translationZ) {
+        float _t0 = 0.5f * angle;
+        float _t1 = Math.sinWithCos(_t0);
+        return new FloatTransform(translationX, translationY, translationZ, axisX * _t1, axisY * _t1, axisZ * _t1, Math.cosWithSin(_t0), 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rigid transformation that first rotates by {@code rotation} and then translates by
+     * {@code translation} ({@code T * R}).
+     * <p>
+     * Valid input: {@code rotation} must have unit length.
+     *
+     * @param translation the translation
+     * @param rotation the rotation
+     * @return the resulting transform
+     */
+    public static FloatTransform makeTranslationRotation(Float3 translation, FloatQuat rotation) {
+        float translationX = translation.x();
+        float translationY = translation.y();
+        float translationZ = translation.z();
+        float rotationX = rotation.x();
+        float rotationY = rotation.y();
+        float rotationZ = rotation.z();
+        float rotationW = rotation.w();
+        return new FloatTransform(translationX, translationY, translationZ, rotationX, rotationY, rotationZ, rotationW, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rigid transformation that first rotates by ({@code rotationX}, {@code rotationY},
+     * {@code rotationZ}, {@code rotationW}) and then translates by ({@code translationX},
+     * {@code translationY}, {@code translationZ}) ({@code T * R}).
+     * <p>
+     * Valid input: {@code (rotationX, rotationY, rotationZ, rotationW)} must have unit length.
+     *
+     * @param translationX the {@code x} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationY the {@code y} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationZ the {@code z} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param rotationX the {@code x} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationY the {@code y} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationZ the {@code z} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationW the {@code w} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeTranslationRotation(float translationX, float translationY, float translationZ, float rotationX, float rotationY, float rotationZ, float rotationW) {
+        return new FloatTransform(translationX, translationY, translationZ, rotationX, rotationY, rotationZ, rotationW, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a transform that scales, then rotates, then translates.
+     * <p>
+     * Valid input: {@code rotation} must have unit length.
+     *
+     * @param translation the translation
+     * @param rotation the rotation
+     * @param scale the scale factors
+     * @return the resulting transform
+     */
+    public static FloatTransform makeTranslationRotationScale(Float3 translation, FloatQuat rotation, Float3 scale) {
+        float translationX = translation.x();
+        float translationY = translation.y();
+        float translationZ = translation.z();
+        float rotationX = rotation.x();
+        float rotationY = rotation.y();
+        float rotationZ = rotation.z();
+        float rotationW = rotation.w();
+        float scaleX = scale.x();
+        float scaleY = scale.y();
+        float scaleZ = scale.z();
+        return new FloatTransform(translationX, translationY, translationZ, rotationX, rotationY, rotationZ, rotationW, scaleX, scaleY, scaleZ);
+    }
+
+    /**
+     * Create a transform that scales, then rotates, then translates.
+     * <p>
+     * Valid input: {@code (rotationX, rotationY, rotationZ, rotationW)} must have unit length.
+     *
+     * @param translationX the {@code x} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationY the {@code y} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationZ the {@code z} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param rotationX the {@code x} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationY the {@code y} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationZ the {@code z} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationW the {@code w} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param scaleX the {@code x} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @param scaleY the {@code y} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @param scaleZ the {@code z} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeTranslationRotationScale(float translationX, float translationY, float translationZ, float rotationX, float rotationY, float rotationZ, float rotationW, float scaleX, float scaleY, float scaleZ) {
+        return new FloatTransform(translationX, translationY, translationZ, rotationX, rotationY, rotationZ, rotationW, scaleX, scaleY, scaleZ);
+    }
+
+    /**
+     * Set the rotation of this transform to {@code r}.
+     * <p>
+     * Valid input: {@code r} must have unit length.
+     *
+     * @param r the new rotation
+     * @return the resulting transform
+     */
+    public FloatTransform setRotation(FloatQuat r) {
+        float rX = r.x();
+        float rY = r.y();
+        float rZ = r.z();
+        float rW = r.w();
+        return new FloatTransform(this.tX, this.tY, this.tZ, rX, rY, rZ, rW, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Set the rotation of this transform to ({@code rX}, {@code rY}, {@code rZ}, {@code rW}).
+     * <p>
+     * Valid input: {@code (rX, rY, rZ, rW)} must have unit length.
+     *
+     * @param rX the {@code x} component of the quaternion {@code (rX, rY, rZ, rW)}
+     * @param rY the {@code y} component of the quaternion {@code (rX, rY, rZ, rW)}
+     * @param rZ the {@code z} component of the quaternion {@code (rX, rY, rZ, rW)}
+     * @param rW the {@code w} component of the quaternion {@code (rX, rY, rZ, rW)}
+     * @return the resulting transform
+     */
+    public FloatTransform setRotation(float rX, float rY, float rZ, float rW) {
+        return new FloatTransform(this.tX, this.tY, this.tZ, rX, rY, rZ, rW, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Set the scale of this transform to {@code s}.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param s the scale factors
+     * @return the resulting transform
+     */
+    public FloatTransform setScale(Float3 s) {
+        float sX = s.x();
+        float sY = s.y();
+        float sZ = s.z();
+        return new FloatTransform(this.tX, this.tY, this.tZ, this.rX, this.rY, this.rZ, this.rW, sX, sY, sZ);
+    }
+
+    /**
+     * Set the scale of this transform to ({@code sX}, {@code sY}, {@code sZ}).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param sX the {@code x} component of the vector {@code (sX, sY, sZ)}
+     * @param sY the {@code y} component of the vector {@code (sX, sY, sZ)}
+     * @param sZ the {@code z} component of the vector {@code (sX, sY, sZ)}
+     * @return the resulting transform
+     */
+    public FloatTransform setScale(float sX, float sY, float sZ) {
+        return new FloatTransform(this.tX, this.tY, this.tZ, this.rX, this.rY, this.rZ, this.rW, sX, sY, sZ);
+    }
+
+    /**
+     * Set the scale of this transform to {@code uniform}.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param uniform the uniform scale factor
+     * @return the resulting transform
+     */
+    public FloatTransform setScale(float uniform) {
+        return new FloatTransform(this.tX, this.tY, this.tZ, this.rX, this.rY, this.rZ, this.rW, uniform, uniform, uniform);
+    }
+
+    /**
+     * Set the translation of this transform to {@code t}.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param t the translation vector
+     * @return the resulting transform
+     */
+    public FloatTransform setTranslation(Float3 t) {
+        float tX = t.x();
+        float tY = t.y();
+        float tZ = t.z();
+        return new FloatTransform(tX, tY, tZ, this.rX, this.rY, this.rZ, this.rW, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Set the translation of this transform to ({@code tX}, {@code tY}, {@code tZ}).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param tX the {@code x} component of the vector {@code (tX, tY, tZ)}
+     * @param tY the {@code y} component of the vector {@code (tX, tY, tZ)}
+     * @param tZ the {@code z} component of the vector {@code (tX, tY, tZ)}
+     * @return the resulting transform
+     */
+    public FloatTransform setTranslation(float tX, float tY, float tZ) {
+        return new FloatTransform(tX, tY, tZ, this.rX, this.rY, this.rZ, this.rW, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Create the rigid motion of the unit dual quaternion {@code dq} (its translation and rotation,
+     * scale = 1).
+     * <p>
+     * Valid input: {@code dq} must be a unit dual quaternion.
+     *
+     * @param dq the dual quaternion to convert
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromDualQuat(FloatDualQuat dq) {
+        float dqRX = dq.rX();
+        float dqRY = dq.rY();
+        float dqRZ = dq.rZ();
+        float dqRW = dq.rW();
+        float dqDX = dq.dX();
+        float dqDY = dq.dY();
+        float dqDZ = dq.dZ();
+        float dqDW = dq.dW();
+        if (org.joml2.internal.FmaSwitch.ON) {
+            return new FloatTransform(2.0f * (java.lang.Math.fma(dqRY, dqDZ, -(dqRZ * dqDY)) + java.lang.Math.fma(dqRW, dqDX, dqRX * -dqDW)), 2.0f * (java.lang.Math.fma(dqRZ, dqDX, -(dqRX * dqDZ)) + java.lang.Math.fma(dqRW, dqDY, dqRY * -dqDW)), 2.0f * (java.lang.Math.fma(dqRX, dqDY, -(dqRY * dqDX)) + java.lang.Math.fma(dqRW, dqDZ, dqRZ * -dqDW)), dqRX, dqRY, dqRZ, dqRW, 1.0f, 1.0f, 1.0f);
+        } else {
+            return new FloatTransform(2.0f * (dqRY * dqDZ - dqRZ * dqDY + (dqRW * dqDX - dqRX * dqDW)), 2.0f * (dqRZ * dqDX - dqRX * dqDZ + (dqRW * dqDY - dqRY * dqDW)), 2.0f * (dqRX * dqDY - dqRY * dqDX + (dqRW * dqDZ - dqRZ * dqDW)), dqRX, dqRY, dqRZ, dqRW, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
+    /**
+     * Create the rigid motion of the unit dual quaternion ({@code dqRX}, {@code dqRY},
+     * {@code dqRZ}, {@code dqRW}, {@code dqDX}, {@code dqDY}, {@code dqDZ}, {@code dqDW}) (its
+     * translation and rotation, scale = 1).
+     * <p>
+     * Valid input: {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)} must be a unit dual
+     * quaternion.
+     *
+     * @param dqRX the {@code rX} component of the dual quaternion
+     *        {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)}
+     * @param dqRY the {@code rY} component of the dual quaternion
+     *        {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)}
+     * @param dqRZ the {@code rZ} component of the dual quaternion
+     *        {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)}
+     * @param dqRW the {@code rW} component of the dual quaternion
+     *        {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)}
+     * @param dqDX the {@code dX} component of the dual quaternion
+     *        {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)}
+     * @param dqDY the {@code dY} component of the dual quaternion
+     *        {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)}
+     * @param dqDZ the {@code dZ} component of the dual quaternion
+     *        {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)}
+     * @param dqDW the {@code dW} component of the dual quaternion
+     *        {@code (dqRX, dqRY, dqRZ, dqRW, dqDX, dqDY, dqDZ, dqDW)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromDualQuat(float dqRX, float dqRY, float dqRZ, float dqRW, float dqDX, float dqDY, float dqDZ, float dqDW) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            return new FloatTransform(2.0f * (java.lang.Math.fma(dqRY, dqDZ, -(dqRZ * dqDY)) + java.lang.Math.fma(dqRW, dqDX, dqRX * -dqDW)), 2.0f * (java.lang.Math.fma(dqRZ, dqDX, -(dqRX * dqDZ)) + java.lang.Math.fma(dqRW, dqDY, dqRY * -dqDW)), 2.0f * (java.lang.Math.fma(dqRX, dqDY, -(dqRY * dqDX)) + java.lang.Math.fma(dqRW, dqDZ, dqRZ * -dqDW)), dqRX, dqRY, dqRZ, dqRW, 1.0f, 1.0f, 1.0f);
+        } else {
+            return new FloatTransform(2.0f * (dqRY * dqDZ - dqRZ * dqDY + (dqRW * dqDX - dqRX * dqDW)), 2.0f * (dqRZ * dqDX - dqRX * dqDZ + (dqRW * dqDY - dqRY * dqDW)), 2.0f * (dqRX * dqDY - dqRY * dqDX + (dqRW * dqDZ - dqRZ * dqDW)), dqRX, dqRY, dqRZ, dqRW, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
+    /**
+     * Create the decomposition of the given matrix's linear {@code R * S} block, with zero
+     * translation (scale is removed by normalizing the columns, but shear is not removed: a sheared
+     * block yields a rotation quaternion that is not unit length; a mirroring block (negative
+     * determinant) gives a negative x scale, and the rotation of the block with its first column
+     * negated).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param m the matrix to convert
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromMatrix(Float3x3 m) {
+        if (!org.joml2.internal.FmaSwitch.ON) return makeFromMatrix_mulAdd(m);
+        float _m_m21 = m.m21();
+        float _m_m01 = m.m01();
+        float _m_m11 = m.m11();
+        float _t12 = java.lang.Math.fma(_m_m21, _m_m21, java.lang.Math.fma(_m_m01, _m_m01, _m_m11 * _m_m11));
+        if (!(_t12 > 1.1754944E-38f && _t12 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _m_m22 = m.m22();
+        float _m_m02 = m.m02();
+        float _m_m12 = m.m12();
+        float _t13 = java.lang.Math.fma(_m_m22, _m_m22, java.lang.Math.fma(_m_m02, _m_m02, _m_m12 * _m_m12));
+        if (!(_t13 > 1.1754944E-38f && _t13 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _m_m20 = m.m20();
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _t14 = java.lang.Math.fma(_m_m20, _m_m20, java.lang.Math.fma(_m_m00, _m_m00, _m_m10 * _m_m10));
+        if (!(_t14 > 1.1754944E-38f && _t14 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _t18 = (float) java.lang.Math.sqrt(_t14);
+        float _t17 = 1.0f / _t18;
+        float _sfx8 = (float) java.lang.Math.sqrt(_t12);
+        float _t15 = 1.0f / _sfx8;
+        return makeFromMatrix_s6b8df64f_1_fma(m, _t13, -_m_m11, -_m_m22, _t18, _m_m10 * _t17, _m_m20 * _t17, _m_m00 * _t17, 0.0f, 0.0f, 0.0f, _sfx8, _t15, _m_m21 * _t15, _m_m11 * _t15);
+    }
+
+    /** {@code makeFromMatrix} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private static FloatTransform makeFromMatrix_mulAdd(Float3x3 m) {
+        float _m_m21 = m.m21();
+        float _m_m01 = m.m01();
+        float _m_m11 = m.m11();
+        float _t12 = _m_m21 * _m_m21 + (_m_m01 * _m_m01 + _m_m11 * _m_m11);
+        if (!(_t12 > 1.1754944E-38f && _t12 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _m_m22 = m.m22();
+        float _m_m02 = m.m02();
+        float _m_m12 = m.m12();
+        float _t13 = _m_m22 * _m_m22 + (_m_m02 * _m_m02 + _m_m12 * _m_m12);
+        if (!(_t13 > 1.1754944E-38f && _t13 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _m_m20 = m.m20();
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _t14 = _m_m20 * _m_m20 + (_m_m00 * _m_m00 + _m_m10 * _m_m10);
+        if (!(_t14 > 1.1754944E-38f && _t14 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _t18 = (float) java.lang.Math.sqrt(_t14);
+        float _t17 = 1.0f / _t18;
+        float _sfx8 = (float) java.lang.Math.sqrt(_t12);
+        float _t15 = 1.0f / _sfx8;
+        return makeFromMatrix_s6b8df64f_1_mulAdd(m, _t13, -_m_m11, -_m_m22, _t18, _m_m10 * _t17, _m_m20 * _t17, _m_m00 * _t17, 0.0f, 0.0f, 0.0f, _sfx8, _t15, _m_m21 * _t15, _m_m11 * _t15);
+    }
+
+    /** Piece 2 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s6b8df64f_1_fma(Float3x3 m, float _t13, float _t0, float _t1, float _t18, float _t19, float _t22, float _t27, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t24, float _t25) {
+        float _sfx9 = (float) java.lang.Math.sqrt(_t13);
+        float _t16 = 1.0f / _sfx9;
+        float _m_m22 = m.m22();
+        float _t20 = _m_m22 * _t16;
+        float _m_m12 = m.m12();
+        float _t21 = _m_m12 * _t16;
+        float _t44, _t45, _t46, _sfx7;
+        float _m_m01 = m.m01();
+        float _m_m02 = m.m02();
+        if (java.lang.Math.fma(java.lang.Math.fma(-_t19, _t20, _t21 * _t22), _m_m01 * _t15, java.lang.Math.fma(java.lang.Math.fma(_t19, _t24, -(_t25 * _t22)), _m_m02 * _t16, java.lang.Math.fma(_t25, _t20, -(_t21 * _t24)) * _t27)) < 0.0f) {
+            _t44 = -_t27;
+            _t45 = -_t19;
+            _t46 = -_t22;
+            _sfx7 = -_t18;
+        } else {
+            _t44 = _t27;
+            _t45 = _t19;
+            _t46 = _t22;
+            _sfx7 = _t18;
+        }
+        float _t47 = 1.0f + _t44;
+        float _t59 = java.lang.Math.fma(m.m11(), _t15, java.lang.Math.fma(_m_m22, _t16, _t47));
+        return makeFromMatrix_s6b8df64f_2_fma(m, _t0, _t1, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, java.lang.Math.fma(_m_m12, _t16, _t24), java.lang.Math.fma(m.m21(), _t15, -_t21), _t44, _sfx7, _t47, 1.0f - _t44, java.lang.Math.fma(_m_m01, _t15, _t45), java.lang.Math.fma(_m_m02, _t16, _t46), java.lang.Math.fma(_m_m02, _t16, -_t46), java.lang.Math.fma(-_m_m01, _t15, _t45), _t59, 0.5f / (float) java.lang.Math.sqrt(_t59));
+    }
+
+    /** Piece 2 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s6b8df64f_1_mulAdd(Float3x3 m, float _t13, float _t0, float _t1, float _t18, float _t19, float _t22, float _t27, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t24, float _t25) {
+        float _sfx9 = (float) java.lang.Math.sqrt(_t13);
+        float _t16 = 1.0f / _sfx9;
+        float _m_m22 = m.m22();
+        float _t20 = _m_m22 * _t16;
+        float _m_m12 = m.m12();
+        float _t21 = _m_m12 * _t16;
+        float _t44, _t45, _t46, _sfx7;
+        float _m_m01 = m.m01();
+        float _m_m02 = m.m02();
+        if ((_t21 * _t22 - _t19 * _t20) * (_m_m01 * _t15) + ((_t19 * _t24 - _t25 * _t22) * (_m_m02 * _t16) + (_t25 * _t20 - _t21 * _t24) * _t27) < 0.0f) {
+            _t44 = -_t27;
+            _t45 = -_t19;
+            _t46 = -_t22;
+            _sfx7 = -_t18;
+        } else {
+            _t44 = _t27;
+            _t45 = _t19;
+            _t46 = _t22;
+            _sfx7 = _t18;
+        }
+        float _t47 = 1.0f + _t44;
+        float _t59 = m.m11() * _t15 + (_m_m22 * _t16 + _t47);
+        return makeFromMatrix_s6b8df64f_2_mulAdd(m, _t0, _t1, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, _m_m12 * _t16 + _t24, m.m21() * _t15 - _t21, _t44, _sfx7, _t47, 1.0f - _t44, _m_m01 * _t15 + _t45, _m_m02 * _t16 + _t46, _m_m02 * _t16 - _t46, _t45 - _m_m01 * _t15, _t59, 0.5f / (float) java.lang.Math.sqrt(_t59));
+    }
+
+    /** Piece 3 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s6b8df64f_2_fma(Float3x3 m, float _t0, float _t1, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t47, float _t48, float _t50, float _t51, float _t52, float _t53, float _t59, float _sp0) {
+        float _m_m11 = m.m11();
+        float _t61 = java.lang.Math.fma(_m_m11, _t15, java.lang.Math.fma(_t1, _t16, _t48));
+        float _m_m22 = m.m22();
+        float _t62 = java.lang.Math.fma(_m_m22, _t16, java.lang.Math.fma(_t0, _t15, _t48));
+        float _t63 = java.lang.Math.fma(_t0, _t15, java.lang.Math.fma(_t1, _t16, _t47));
+        float _sp1 = 0.5f / (float) java.lang.Math.sqrt(_t61);
+        float _sp2 = 0.5f / (float) java.lang.Math.sqrt(_t62);
+        float _sp3 = 0.5f / (float) java.lang.Math.sqrt(_t63);
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (java.lang.Math.fma(_m_m11, _t15, java.lang.Math.fma(_m_m22, _t16, _t44)) > 0.0f) {
+            _sfx3 = _sp0 * _t32;
+            _sfx4 = _sp0 * _t52;
+            _sfx5 = _sp0 * _t53;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t59);
+        } else {
+            if (_t44 > Math.max(_t25, _t20)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t63);
+                _sfx4 = _sp3 * _t50;
+                _sfx5 = _sp3 * _t51;
+                _sfx6 = _sp3 * _t32;
+            } else {
+                if (_t25 > _t20) {
+                    _sfx3 = _sp1 * _t50;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t61);
+                    _sfx5 = _sp1 * _t28;
+                    _sfx6 = _sp1 * _t52;
+                } else {
+                    _sfx3 = _sp2 * _t51;
+                    _sfx4 = _sp2 * _t28;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t62);
+                    _sfx6 = _sp2 * _t53;
+                }
+            }
+        }
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /** Piece 3 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s6b8df64f_2_mulAdd(Float3x3 m, float _t0, float _t1, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t47, float _t48, float _t50, float _t51, float _t52, float _t53, float _t59, float _sp0) {
+        float _m_m11 = m.m11();
+        float _t61 = _m_m11 * _t15 + (_t1 * _t16 + _t48);
+        float _m_m22 = m.m22();
+        float _t62 = _m_m22 * _t16 + (_t0 * _t15 + _t48);
+        float _t63 = _t0 * _t15 + (_t1 * _t16 + _t47);
+        float _sp1 = 0.5f / (float) java.lang.Math.sqrt(_t61);
+        float _sp2 = 0.5f / (float) java.lang.Math.sqrt(_t62);
+        float _sp3 = 0.5f / (float) java.lang.Math.sqrt(_t63);
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (_m_m11 * _t15 + (_m_m22 * _t16 + _t44) > 0.0f) {
+            _sfx3 = _sp0 * _t32;
+            _sfx4 = _sp0 * _t52;
+            _sfx5 = _sp0 * _t53;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t59);
+        } else {
+            if (_t44 > Math.max(_t25, _t20)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t63);
+                _sfx4 = _sp3 * _t50;
+                _sfx5 = _sp3 * _t51;
+                _sfx6 = _sp3 * _t32;
+            } else {
+                if (_t25 > _t20) {
+                    _sfx3 = _sp1 * _t50;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t61);
+                    _sfx5 = _sp1 * _t28;
+                    _sfx6 = _sp1 * _t52;
+                } else {
+                    _sfx3 = _sp2 * _t51;
+                    _sfx4 = _sp2 * _t28;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t62);
+                    _sfx6 = _sp2 * _t53;
+                }
+            }
+        }
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /**
+     * Degenerate-input path of {@code makeFromMatrix}: its methods leave here when a column of the
+     * linear block is zero or its squared length leaves the normal floating-point range (or is
+     * NaN); reached only through them.
+     */
+    private static FloatTransform makeFromMatrix_degenerate_fma(Float3x3 m) {
+        float[] _bundle0 = makeFromMatrix_degenerate_sd22d5f30_1(m);
+        float[] _bundle1 = makeFromMatrix_degenerate_sd22d5f30_2_fma(m, _bundle0);
+        float[] _bundle2 = makeFromMatrix_degenerate_sd22d5f30_3_fma(m, _bundle0[0], _bundle1);
+        float[] _tr0 = makeFromMatrix_degenerate_sd22d5f30_4_fma(_bundle0[0], _bundle1, _bundle2);
+        float _t159 = _tr0[0];
+        float _t161 = _tr0[1];
+        float _t164 = _tr0[2];
+        float _t160 = _tr0[4];
+        float _t162 = _tr0[5];
+        float _t165 = _tr0[6];
+        float[] _bundle3 = makeFromMatrix_degenerate_sd22d5f30_5_fma(_bundle0[1], _bundle1[1], _bundle1[2], _bundle1[3], _bundle1[4], _bundle1[5], _bundle1[6], _bundle1[7], _bundle1[8], _bundle1[9], _bundle2[0], _bundle2[1], _bundle2[2], _bundle2[3], _bundle2[4], _bundle2[5], _bundle2[6], _bundle2[7], _bundle2[8], _bundle2[9], _bundle2[10]);
+        float[] _bundle4 = makeFromMatrix_degenerate_sd22d5f30_6_fma(_bundle1, _tr0, _bundle3);
+        float _t197 = _bundle4[0] + _t161 + _t165;
+        float _t198 = 1.0f + _t197;
+        float _t200 = 1.0f + _t161 - _bundle4[0] - _t165;
+        float _t201 = 1.0f + _t165 - _bundle4[0] - _t161;
+        return makeFromMatrix_degenerate_sd22d5f30_7(_t161, _t165, _tr0[3], _bundle3, _bundle4, _t164 - _t160, _t164 + _t160, _bundle4[1] + _t159, _bundle4[2] + _t162, _t162 - _bundle4[2], _bundle4[1] - _t159, _t197, _t198, 1.0f + _bundle4[0] - _t161 - _t165, _t200, _t201, 0.5f / (float) java.lang.Math.sqrt(_t198), 0.5f / (float) java.lang.Math.sqrt(_t200), 0.5f / (float) java.lang.Math.sqrt(_t201));
+    }
+
+    /**
+     * Degenerate-input path of {@code makeFromMatrix}: its methods leave here when a column of the
+     * linear block is zero or its squared length leaves the normal floating-point range (or is
+     * NaN); reached only through them.
+     */
+    private static FloatTransform makeFromMatrix_degenerate_mulAdd(Float3x3 m) {
+        float[] _bundle0 = makeFromMatrix_degenerate_sd22d5f30_1(m);
+        float[] _bundle1 = makeFromMatrix_degenerate_sd22d5f30_2_mulAdd(m, _bundle0);
+        float[] _bundle2 = makeFromMatrix_degenerate_sd22d5f30_3_mulAdd(m, _bundle0[0], _bundle1);
+        float[] _tr0 = makeFromMatrix_degenerate_sd22d5f30_4_mulAdd(_bundle0[0], _bundle1, _bundle2);
+        float _t159 = _tr0[0];
+        float _t161 = _tr0[1];
+        float _t164 = _tr0[2];
+        float _t160 = _tr0[4];
+        float _t162 = _tr0[5];
+        float _t165 = _tr0[6];
+        float[] _bundle3 = makeFromMatrix_degenerate_sd22d5f30_5_mulAdd(_bundle0[1], _bundle1[1], _bundle1[2], _bundle1[3], _bundle1[4], _bundle1[5], _bundle1[6], _bundle1[7], _bundle1[8], _bundle1[9], _bundle2[0], _bundle2[1], _bundle2[2], _bundle2[3], _bundle2[4], _bundle2[5], _bundle2[6], _bundle2[7], _bundle2[8], _bundle2[9], _bundle2[10]);
+        float[] _bundle4 = makeFromMatrix_degenerate_sd22d5f30_6_mulAdd(_bundle1, _tr0, _bundle3);
+        float _t197 = _bundle4[0] + _t161 + _t165;
+        float _t198 = 1.0f + _t197;
+        float _t200 = 1.0f + _t161 - _bundle4[0] - _t165;
+        float _t201 = 1.0f + _t165 - _bundle4[0] - _t161;
+        return makeFromMatrix_degenerate_sd22d5f30_7(_t161, _t165, _tr0[3], _bundle3, _bundle4, _t164 - _t160, _t164 + _t160, _bundle4[1] + _t159, _bundle4[2] + _t162, _t162 - _bundle4[2], _bundle4[1] - _t159, _t197, _t198, 1.0f + _bundle4[0] - _t161 - _t165, _t200, _t201, 0.5f / (float) java.lang.Math.sqrt(_t198), 0.5f / (float) java.lang.Math.sqrt(_t200), 0.5f / (float) java.lang.Math.sqrt(_t201));
+    }
+
+    /** Part 1 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_1(Float3x3 m) {
+        return new float[] {unitScale(m.m01(), m.m11(), m.m21()), unitScale(m.m02(), m.m12(), m.m22())};
+    }
+
+    /** Part 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_2_fma(Float3x3 m, float[] _bundle0) {
+        float _t0 = _bundle0[0];
+        float _t1 = _bundle0[1];
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _m_m20 = m.m20();
+        float _t2 = unitScale(_m_m00, _m_m10, _m_m20);
+        float _t12 = m.m21() * _t0;
+        float _t13 = m.m01() * _t0;
+        float _t14 = m.m11() * _t0;
+        float _t15 = m.m22() * _t1;
+        float _t16 = m.m02() * _t1;
+        float _t17 = m.m12() * _t1;
+        float _t18 = _m_m20 * _t2;
+        float _t19 = _m_m00 * _t2;
+        float _t20 = _m_m10 * _t2;
+        float _t28 = java.lang.Math.fma(_t15, _t15, java.lang.Math.fma(_t16, _t16, _t17 * _t17));
+        float _t29 = java.lang.Math.fma(_t18, _t18, java.lang.Math.fma(_t19, _t19, _t20 * _t20));
+        float _t30 = 1.0f / (float) java.lang.Math.sqrt(_t29);
+        float _t31 = 1.0f / (float) java.lang.Math.sqrt(_t28);
+        return new float[] {_t2, java.lang.Math.fma(_t12, _t12, java.lang.Math.fma(_t13, _t13, _t14 * _t14)), _t28, _t29, _t30 * _t20, _t30 * _t18, _t30 * _t19, _t31 * _t17, _t31 * _t15, _t31 * _t16};
+    }
+
+    /** Part 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_2_mulAdd(Float3x3 m, float[] _bundle0) {
+        float _t0 = _bundle0[0];
+        float _t1 = _bundle0[1];
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _m_m20 = m.m20();
+        float _t2 = unitScale(_m_m00, _m_m10, _m_m20);
+        float _t12 = m.m21() * _t0;
+        float _t13 = m.m01() * _t0;
+        float _t14 = m.m11() * _t0;
+        float _t15 = m.m22() * _t1;
+        float _t16 = m.m02() * _t1;
+        float _t17 = m.m12() * _t1;
+        float _t18 = _m_m20 * _t2;
+        float _t19 = _m_m00 * _t2;
+        float _t20 = _m_m10 * _t2;
+        float _t28 = _t15 * _t15 + (_t16 * _t16 + _t17 * _t17);
+        float _t29 = _t18 * _t18 + (_t19 * _t19 + _t20 * _t20);
+        float _t30 = 1.0f / (float) java.lang.Math.sqrt(_t29);
+        float _t31 = 1.0f / (float) java.lang.Math.sqrt(_t28);
+        return new float[] {_t2, _t12 * _t12 + (_t13 * _t13 + _t14 * _t14), _t28, _t29, _t30 * _t20, _t30 * _t18, _t30 * _t19, _t31 * _t17, _t31 * _t15, _t31 * _t16};
+    }
+
+    /** Part 3 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_3_fma(Float3x3 m, float _t0, float[] _bundle1) {
+        float _t38 = _bundle1[7];
+        float _t39 = _bundle1[8];
+        float _t40 = _bundle1[9];
+        float _t32 = 1.0f / (float) java.lang.Math.sqrt(_bundle1[1]);
+        float _t41 = _t32 * (m.m01() * _t0);
+        float _t42 = _t32 * (m.m11() * _t0);
+        float _t43 = _t32 * (m.m21() * _t0);
+        float _t46 = java.lang.Math.abs(_t39);
+        float _t47 = java.lang.Math.abs(_t40);
+        float _t48 = java.lang.Math.abs(_t43);
+        float _t49 = java.lang.Math.abs(_t41);
+        float _t85 = _t46 < _t47 ? -_t40 : _t39;
+        float _t86 = _t48 < _t49 ? -_t41 : _t43;
+        float _t94 = 1.0f / (float) java.lang.Math.sqrt(java.lang.Math.fma(_t38, _t38, _t85 * _t85));
+        float _t95 = 1.0f / (float) java.lang.Math.sqrt(java.lang.Math.fma(_t42, _t42, _t86 * _t86));
+        return new float[] {_t41, _t42, _t43, _t85, _t86, _t94, _t95, _t94 * (_t46 < _t47 ? _t38 : 0.0f), _t95 * (_t48 < _t49 ? _t42 : 0.0f), _t94 * (_t46 < _t47 ? 0.0f : -_t38), _t95 * (_t48 < _t49 ? 0.0f : -_t42)};
+    }
+
+    /** Part 3 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_3_mulAdd(Float3x3 m, float _t0, float[] _bundle1) {
+        float _t38 = _bundle1[7];
+        float _t39 = _bundle1[8];
+        float _t40 = _bundle1[9];
+        float _t32 = 1.0f / (float) java.lang.Math.sqrt(_bundle1[1]);
+        float _t41 = _t32 * (m.m01() * _t0);
+        float _t42 = _t32 * (m.m11() * _t0);
+        float _t43 = _t32 * (m.m21() * _t0);
+        float _t46 = java.lang.Math.abs(_t39);
+        float _t47 = java.lang.Math.abs(_t40);
+        float _t48 = java.lang.Math.abs(_t43);
+        float _t49 = java.lang.Math.abs(_t41);
+        float _t85 = _t46 < _t47 ? -_t40 : _t39;
+        float _t86 = _t48 < _t49 ? -_t41 : _t43;
+        float _t94 = 1.0f / (float) java.lang.Math.sqrt(_t38 * _t38 + _t85 * _t85);
+        float _t95 = 1.0f / (float) java.lang.Math.sqrt(_t42 * _t42 + _t86 * _t86);
+        return new float[] {_t41, _t42, _t43, _t85, _t86, _t94, _t95, _t94 * (_t46 < _t47 ? _t38 : 0.0f), _t95 * (_t48 < _t49 ? _t42 : 0.0f), _t94 * (_t46 < _t47 ? 0.0f : -_t38), _t95 * (_t48 < _t49 ? 0.0f : -_t42)};
+    }
+
+    /**
+     * Part 4 of {@code makeFromMatrix_degenerate}, split to fit the inline budget. Shared by 3
+     * identical private paths of {@code makeFromMatrix}; reached only through it.
+     */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_4_fma(float _t0, float[] _bundle1, float[] _bundle2) {
+        float _t27 = _bundle1[1];
+        float _t28 = _bundle1[2];
+        float _t29 = _bundle1[3];
+        float _t35 = _bundle1[4];
+        float _t36 = _bundle1[5];
+        float _t37 = _bundle1[6];
+        float _t38 = _bundle1[7];
+        float _t39 = _bundle1[8];
+        float _t40 = _bundle1[9];
+        float _t44 = java.lang.Math.abs(_t36);
+        float _t45 = java.lang.Math.abs(_t37);
+        float _t84 = _t44 < _t45 ? -_t37 : _t36;
+        float _t93 = 1.0f / (float) java.lang.Math.sqrt(java.lang.Math.fma(_t35, _t35, _t84 * _t84));
+        return _t27 <= 0.0f ? makeFromMatrix_degenerate_treee66371f7_1_fma(_t28, _t29, _t35, _t36, _t37, _t38, _t39, _t40, _t93 * (_t44 < _t45 ? _t35 : 0.0f), _bundle2[7], _bundle2[9], _t93 * (_t44 < _t45 ? 0.0f : -_t35), _bundle2[5] * _bundle2[3], _t93 * _t84) : makeFromMatrix_degenerate_treee66371f7_2_fma(_t0, _t27, _t28, _t29, _t35, _t36, _t37, _t38, _t39, _t40, _bundle2[0], _bundle2[1], _bundle2[2], _bundle2[8], _bundle2[10], _bundle2[6] * _bundle2[4]);
+    }
+
+    /**
+     * Part 4 of {@code makeFromMatrix_degenerate}, split to fit the inline budget. Shared by 3
+     * identical private paths of {@code makeFromMatrix}; reached only through it.
+     */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_4_mulAdd(float _t0, float[] _bundle1, float[] _bundle2) {
+        float _t27 = _bundle1[1];
+        float _t28 = _bundle1[2];
+        float _t29 = _bundle1[3];
+        float _t35 = _bundle1[4];
+        float _t36 = _bundle1[5];
+        float _t37 = _bundle1[6];
+        float _t38 = _bundle1[7];
+        float _t39 = _bundle1[8];
+        float _t40 = _bundle1[9];
+        float _t44 = java.lang.Math.abs(_t36);
+        float _t45 = java.lang.Math.abs(_t37);
+        float _t84 = _t44 < _t45 ? -_t37 : _t36;
+        float _t93 = 1.0f / (float) java.lang.Math.sqrt(_t35 * _t35 + _t84 * _t84);
+        return _t27 <= 0.0f ? makeFromMatrix_degenerate_treee66371f7_1_mulAdd(_t28, _t29, _t35, _t36, _t37, _t38, _t39, _t40, _t93 * (_t44 < _t45 ? _t35 : 0.0f), _bundle2[7], _bundle2[9], _t93 * (_t44 < _t45 ? 0.0f : -_t35), _bundle2[5] * _bundle2[3], _t93 * _t84) : makeFromMatrix_degenerate_treee66371f7_2_mulAdd(_t0, _t27, _t28, _t29, _t35, _t36, _t37, _t38, _t39, _t40, _bundle2[0], _bundle2[1], _bundle2[2], _bundle2[8], _bundle2[10], _bundle2[6] * _bundle2[4]);
+    }
+
+    /**
+     * Part 5 of {@code makeFromMatrix_degenerate}, split to fit the inline budget. Shared by 3
+     * identical private paths of {@code makeFromMatrix}; reached only through it.
+     */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_5_fma(float _t1, float _t27, float _t28, float _t29, float _t35, float _t36, float _t37, float _t38, float _t39, float _t40, float _t41, float _t42, float _t43, float _t85, float _t86, float _t94, float _t95, float _t97, float _t98, float _t99, float _t101) {
+        float _t109 = _t95 * _t86;
+        float _sfx9, _t163, _t166, _t167;
+        if (_t28 <= 0.0f) {
+            if (_t29 <= 0.0f) {
+                if (_t27 <= 0.0f) {
+                    _sfx9 = 0.0f;
+                    _t163 = 0.0f;
+                    _t166 = 0.0f;
+                    _t167 = 1.0f;
+                } else {
+                    _sfx9 = 0.0f;
+                    _t163 = java.lang.Math.fma(_t41, _t109, -(_t42 * _t98));
+                    _t166 = java.lang.Math.fma(_t43, _t98, -(_t41 * _t101));
+                    _t167 = java.lang.Math.fma(_t42, _t101, -_t43 * _t109);
+                }
+            } else {
+                _sfx9 = 0.0f;
+                _t163 = _t36;
+                _t166 = _t35;
+                _t167 = _t37;
+            }
+        } else {
+            if (_t29 <= 0.0f) {
+                if (_t27 <= 0.0f) {
+                    _sfx9 = (float) java.lang.Math.sqrt(_t28) / _t1;
+                    _t163 = _t99;
+                    _t166 = _t94 * _t85;
+                    _t167 = _t97;
+                } else {
+                    _sfx9 = (float) java.lang.Math.sqrt(_t28) / _t1;
+                    _t163 = java.lang.Math.fma(_t41, _t38, -(_t42 * _t40));
+                    _t166 = java.lang.Math.fma(_t43, _t40, -(_t41 * _t39));
+                    _t167 = java.lang.Math.fma(_t42, _t39, -_t43 * _t38);
+                }
+            } else {
+                _sfx9 = (float) java.lang.Math.sqrt(_t28) / _t1;
+                _t163 = _t36;
+                _t166 = _t35;
+                _t167 = _t37;
+            }
+        }
+        return new float[] {_sfx9, _t163, _t166, _t167};
+    }
+
+    /**
+     * Part 5 of {@code makeFromMatrix_degenerate}, split to fit the inline budget. Shared by 3
+     * identical private paths of {@code makeFromMatrix}; reached only through it.
+     */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_5_mulAdd(float _t1, float _t27, float _t28, float _t29, float _t35, float _t36, float _t37, float _t38, float _t39, float _t40, float _t41, float _t42, float _t43, float _t85, float _t86, float _t94, float _t95, float _t97, float _t98, float _t99, float _t101) {
+        float _t109 = _t95 * _t86;
+        float _sfx9, _t163, _t166, _t167;
+        if (_t28 <= 0.0f) {
+            if (_t29 <= 0.0f) {
+                if (_t27 <= 0.0f) {
+                    _sfx9 = 0.0f;
+                    _t163 = 0.0f;
+                    _t166 = 0.0f;
+                    _t167 = 1.0f;
+                } else {
+                    _sfx9 = 0.0f;
+                    _t163 = _t41 * _t109 - _t42 * _t98;
+                    _t166 = _t43 * _t98 - _t41 * _t101;
+                    _t167 = _t42 * _t101 - _t43 * _t109;
+                }
+            } else {
+                _sfx9 = 0.0f;
+                _t163 = _t36;
+                _t166 = _t35;
+                _t167 = _t37;
+            }
+        } else {
+            if (_t29 <= 0.0f) {
+                if (_t27 <= 0.0f) {
+                    _sfx9 = (float) java.lang.Math.sqrt(_t28) / _t1;
+                    _t163 = _t99;
+                    _t166 = _t94 * _t85;
+                    _t167 = _t97;
+                } else {
+                    _sfx9 = (float) java.lang.Math.sqrt(_t28) / _t1;
+                    _t163 = _t41 * _t38 - _t42 * _t40;
+                    _t166 = _t43 * _t40 - _t41 * _t39;
+                    _t167 = _t42 * _t39 - _t43 * _t38;
+                }
+            } else {
+                _sfx9 = (float) java.lang.Math.sqrt(_t28) / _t1;
+                _t163 = _t36;
+                _t166 = _t35;
+                _t167 = _t37;
+            }
+        }
+        return new float[] {_sfx9, _t163, _t166, _t167};
+    }
+
+    /**
+     * Part 6 of {@code makeFromMatrix_degenerate}, split to fit the inline budget. Shared by 3
+     * identical private paths of {@code makeFromMatrix}; reached only through it.
+     */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_6_fma(float[] _bundle1, float[] _tr0, float[] _bundle3) {
+        float _t29 = _bundle1[3];
+        float _t163 = _bundle3[1];
+        float _t166 = _bundle3[2];
+        float _t167 = _bundle3[3];
+        float _t50 = _t29 <= 0.0f ? 0.0f : (float) java.lang.Math.sqrt(_t29) / _bundle1[0];
+        float _t159 = _tr0[0];
+        float _t161 = _tr0[1];
+        float _t164 = _tr0[2];
+        float _t160 = _tr0[4];
+        float _t162 = _tr0[5];
+        float _t165 = _tr0[6];
+        float _t185, _t186, _t187, _sfx7;
+        if (java.lang.Math.fma(java.lang.Math.fma(_t159, _t160, -(_t161 * _t162)), _t163, java.lang.Math.fma(java.lang.Math.fma(_t164, _t162, -(_t159 * _t165)), _t166, java.lang.Math.fma(_t161, _t165, -(_t164 * _t160)) * _t167)) < 0.0f) {
+            _t185 = -_t167;
+            _t186 = -_t166;
+            _t187 = -_t163;
+            _sfx7 = -_t50;
+        } else {
+            _t185 = _t167;
+            _t186 = _t166;
+            _t187 = _t163;
+            _sfx7 = _t50;
+        }
+        return new float[] {_t185, _t186, _t187, _sfx7};
+    }
+
+    /**
+     * Part 6 of {@code makeFromMatrix_degenerate}, split to fit the inline budget. Shared by 3
+     * identical private paths of {@code makeFromMatrix}; reached only through it.
+     */
+    private static float[] makeFromMatrix_degenerate_sd22d5f30_6_mulAdd(float[] _bundle1, float[] _tr0, float[] _bundle3) {
+        float _t29 = _bundle1[3];
+        float _t163 = _bundle3[1];
+        float _t166 = _bundle3[2];
+        float _t167 = _bundle3[3];
+        float _t50 = _t29 <= 0.0f ? 0.0f : (float) java.lang.Math.sqrt(_t29) / _bundle1[0];
+        float _t159 = _tr0[0];
+        float _t161 = _tr0[1];
+        float _t164 = _tr0[2];
+        float _t160 = _tr0[4];
+        float _t162 = _tr0[5];
+        float _t165 = _tr0[6];
+        float _t185, _t186, _t187, _sfx7;
+        if ((_t159 * _t160 - _t161 * _t162) * _t163 + ((_t164 * _t162 - _t159 * _t165) * _t166 + (_t161 * _t165 - _t164 * _t160) * _t167) < 0.0f) {
+            _t185 = -_t167;
+            _t186 = -_t166;
+            _t187 = -_t163;
+            _sfx7 = -_t50;
+        } else {
+            _t185 = _t167;
+            _t186 = _t166;
+            _t187 = _t163;
+            _sfx7 = _t50;
+        }
+        return new float[] {_t185, _t186, _t187, _sfx7};
+    }
+
+    /** Piece 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_degenerate_sd22d5f30_7(float _t161, float _t165, float _ld0, float[] _bundle3, float[] _bundle4, float _t173, float _t175, float _t190, float _t191, float _t192, float _t193, float _t197, float _t198, float _t199, float _t200, float _t201, float _sp0, float _sp1, float _sp2) {
+        float _sp3 = 0.5f / (float) java.lang.Math.sqrt(_t199);
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (_t197 > 0.0f) {
+            _sfx3 = _sp0 * _t173;
+            _sfx4 = _sp0 * _t192;
+            _sfx5 = _sp0 * _t193;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t198);
+        } else {
+            if (_bundle4[0] > Math.max(_t161, _t165)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t199);
+                _sfx4 = _sp3 * _t190;
+                _sfx5 = _sp3 * _t191;
+                _sfx6 = _sp3 * _t173;
+            } else {
+                if (_t161 > _t165) {
+                    _sfx3 = _sp1 * _t190;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t200);
+                    _sfx5 = _sp1 * _t175;
+                    _sfx6 = _sp1 * _t192;
+                } else {
+                    _sfx3 = _sp2 * _t191;
+                    _sfx4 = _sp2 * _t175;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t201);
+                    _sfx6 = _sp2 * _t193;
+                }
+            }
+        }
+        float _el7 = _bundle4[3];
+        float _el9 = _bundle3[0];
+        return new FloatTransform(0.0f, 0.0f, 0.0f, _sfx3, _sfx4, _sfx5, _sfx6, _el7, _ld0, _el9);
+    }
+
+    /**
+     * An arm of a decision tree of {@code makeFromMatrix_degenerate}, cut out to fit the inline
+     * budget. Shared by 3 identical private paths of {@code makeFromMatrix}; reached only through
+     * it.
+     */
+    private static float[] makeFromMatrix_degenerate_treee66371f7_1_fma(float _t28, float _t29, float _t35, float _t36, float _t37, float _t38, float _t39, float _t40, float _t96, float _t97, float _t99, float _t100, float _t108, float _t110) {
+        if (_t28 <= 0.0f) {
+            if (_t29 <= 0.0f) {
+                return new float[] {0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+            } else {
+                return new float[] {_t96, _t110, _t100, 0.0f, java.lang.Math.fma(_t36, _t96, -(_t37 * _t100)), java.lang.Math.fma(_t35, _t100, -_t36 * _t110), java.lang.Math.fma(_t37, _t110, -(_t35 * _t96))};
+            }
+        } else {
+            if (_t29 <= 0.0f) {
+                return new float[] {java.lang.Math.fma(_t38, _t99, -_t39 * _t108), java.lang.Math.fma(_t39, _t97, -(_t40 * _t99)), java.lang.Math.fma(_t40, _t108, -_t38 * _t97), 0.0f, _t38, _t40, _t39};
+            } else {
+                return new float[] {java.lang.Math.fma(_t36, _t38, _t35 * -_t39), java.lang.Math.fma(_t37, _t39, -_t36 * _t40), java.lang.Math.fma(_t35, _t40, _t37 * -_t38), 0.0f, _t38, _t40, _t39};
+            }
+        }
+    }
+
+    /**
+     * An arm of a decision tree of {@code makeFromMatrix_degenerate}, cut out to fit the inline
+     * budget. Shared by 3 identical private paths of {@code makeFromMatrix}; reached only through
+     * it.
+     */
+    private static float[] makeFromMatrix_degenerate_treee66371f7_1_mulAdd(float _t28, float _t29, float _t35, float _t36, float _t37, float _t38, float _t39, float _t40, float _t96, float _t97, float _t99, float _t100, float _t108, float _t110) {
+        if (_t28 <= 0.0f) {
+            if (_t29 <= 0.0f) {
+                return new float[] {0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+            } else {
+                return new float[] {_t96, _t110, _t100, 0.0f, _t36 * _t96 - _t37 * _t100, _t35 * _t100 - _t36 * _t110, _t37 * _t110 - _t35 * _t96};
+            }
+        } else {
+            if (_t29 <= 0.0f) {
+                return new float[] {_t38 * _t99 - _t39 * _t108, _t39 * _t97 - _t40 * _t99, _t40 * _t108 - _t38 * _t97, 0.0f, _t38, _t40, _t39};
+            } else {
+                return new float[] {_t36 * _t38 - _t35 * _t39, _t37 * _t39 - _t36 * _t40, _t35 * _t40 - _t37 * _t38, 0.0f, _t38, _t40, _t39};
+            }
+        }
+    }
+
+    /**
+     * An arm of a decision tree of {@code makeFromMatrix_degenerate}, cut out to fit the inline
+     * budget. Shared by 3 identical private paths of {@code makeFromMatrix}; reached only through
+     * it.
+     */
+    private static float[] makeFromMatrix_degenerate_treee66371f7_2_fma(float _t0, float _t27, float _t28, float _t29, float _t35, float _t36, float _t37, float _t38, float _t39, float _t40, float _t41, float _t42, float _t43, float _t98, float _t101, float _t109) {
+        if (_t28 <= 0.0f) {
+            if (_t29 <= 0.0f) {
+                return new float[] {_t41, _t42, _t43, (float) java.lang.Math.sqrt(_t27) / _t0, _t109, _t98, _t101};
+            } else {
+                return new float[] {_t41, _t42, _t43, (float) java.lang.Math.sqrt(_t27) / _t0, java.lang.Math.fma(_t36, _t41, -(_t37 * _t43)), java.lang.Math.fma(_t35, _t43, _t36 * -_t42), java.lang.Math.fma(_t37, _t42, -(_t35 * _t41))};
+            }
+        } else {
+            return new float[] {_t41, _t42, _t43, (float) java.lang.Math.sqrt(_t27) / _t0, _t38, _t40, _t39};
+        }
+    }
+
+    /**
+     * An arm of a decision tree of {@code makeFromMatrix_degenerate}, cut out to fit the inline
+     * budget. Shared by 3 identical private paths of {@code makeFromMatrix}; reached only through
+     * it.
+     */
+    private static float[] makeFromMatrix_degenerate_treee66371f7_2_mulAdd(float _t0, float _t27, float _t28, float _t29, float _t35, float _t36, float _t37, float _t38, float _t39, float _t40, float _t41, float _t42, float _t43, float _t98, float _t101, float _t109) {
+        if (_t28 <= 0.0f) {
+            if (_t29 <= 0.0f) {
+                return new float[] {_t41, _t42, _t43, (float) java.lang.Math.sqrt(_t27) / _t0, _t109, _t98, _t101};
+            } else {
+                return new float[] {_t41, _t42, _t43, (float) java.lang.Math.sqrt(_t27) / _t0, _t36 * _t41 - _t37 * _t43, _t35 * _t43 - _t36 * _t42, _t37 * _t42 - _t35 * _t41};
+            }
+        } else {
+            return new float[] {_t41, _t42, _t43, (float) java.lang.Math.sqrt(_t27) / _t0, _t38, _t40, _t39};
+        }
+    }
+
+    /**
+     * Create the TRS decomposition of the given affine matrix: translation from the last column,
+     * scale from the column lengths of the upper-left 3x3 block, rotation from the
+     * column-normalized block (scale is removed by normalizing the columns, but shear is not
+     * removed: a sheared block yields a rotation quaternion that is not unit length; a mirroring
+     * block (negative determinant) gives a negative x scale, and the rotation of the block with its
+     * first column negated).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param m the matrix to convert
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromMatrix(Float3x4 m) {
+        if (!org.joml2.internal.FmaSwitch.ON) return makeFromMatrix_mulAdd(m);
+        float _m_m21 = m.m21();
+        float _m_m01 = m.m01();
+        float _m_m11 = m.m11();
+        float _t12 = java.lang.Math.fma(_m_m21, _m_m21, java.lang.Math.fma(_m_m01, _m_m01, _m_m11 * _m_m11));
+        if (!(_t12 > 1.1754944E-38f && _t12 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _m_m22 = m.m22();
+        float _m_m02 = m.m02();
+        float _m_m12 = m.m12();
+        float _t13 = java.lang.Math.fma(_m_m22, _m_m22, java.lang.Math.fma(_m_m02, _m_m02, _m_m12 * _m_m12));
+        if (!(_t13 > 1.1754944E-38f && _t13 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _m_m20 = m.m20();
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _t14 = java.lang.Math.fma(_m_m20, _m_m20, java.lang.Math.fma(_m_m00, _m_m00, _m_m10 * _m_m10));
+        if (!(_t14 > 1.1754944E-38f && _t14 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _t18 = (float) java.lang.Math.sqrt(_t14);
+        float _t17 = 1.0f / _t18;
+        float _sfx8 = (float) java.lang.Math.sqrt(_t12);
+        return makeFromMatrix_s69dd4b8e_1_fma(m, _t13, -_m_m11, -_m_m22, _t18, _m_m10 * _t17, _m_m20 * _t17, _m_m00 * _t17, m.m03(), m.m13(), m.m23(), _sfx8, 1.0f / _sfx8);
+    }
+
+    /** {@code makeFromMatrix} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private static FloatTransform makeFromMatrix_mulAdd(Float3x4 m) {
+        float _m_m21 = m.m21();
+        float _m_m01 = m.m01();
+        float _m_m11 = m.m11();
+        float _t12 = _m_m21 * _m_m21 + (_m_m01 * _m_m01 + _m_m11 * _m_m11);
+        if (!(_t12 > 1.1754944E-38f && _t12 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _m_m22 = m.m22();
+        float _m_m02 = m.m02();
+        float _m_m12 = m.m12();
+        float _t13 = _m_m22 * _m_m22 + (_m_m02 * _m_m02 + _m_m12 * _m_m12);
+        if (!(_t13 > 1.1754944E-38f && _t13 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _m_m20 = m.m20();
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _t14 = _m_m20 * _m_m20 + (_m_m00 * _m_m00 + _m_m10 * _m_m10);
+        if (!(_t14 > 1.1754944E-38f && _t14 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _t18 = (float) java.lang.Math.sqrt(_t14);
+        float _t17 = 1.0f / _t18;
+        float _sfx8 = (float) java.lang.Math.sqrt(_t12);
+        return makeFromMatrix_s69dd4b8e_1_mulAdd(m, _t13, -_m_m11, -_m_m22, _t18, _m_m10 * _t17, _m_m20 * _t17, _m_m00 * _t17, m.m03(), m.m13(), m.m23(), _sfx8, 1.0f / _sfx8);
+    }
+
+    /** Piece 2 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s69dd4b8e_1_fma(Float3x4 m, float _t13, float _t0, float _t1, float _t18, float _t19, float _t22, float _t27, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15) {
+        float _m_m21 = m.m21();
+        float _t24 = _m_m21 * _t15;
+        float _t25 = m.m11() * _t15;
+        float _sfx9 = (float) java.lang.Math.sqrt(_t13);
+        float _t16 = 1.0f / _sfx9;
+        float _t20 = m.m22() * _t16;
+        float _m_m12 = m.m12();
+        float _t21 = _m_m12 * _t16;
+        float _t44, _t45, _t46, _sfx7;
+        float _m_m01 = m.m01();
+        float _m_m02 = m.m02();
+        if (java.lang.Math.fma(java.lang.Math.fma(-_t19, _t20, _t21 * _t22), _m_m01 * _t15, java.lang.Math.fma(java.lang.Math.fma(_t19, _t24, -(_t25 * _t22)), _m_m02 * _t16, java.lang.Math.fma(_t25, _t20, -(_t21 * _t24)) * _t27)) < 0.0f) {
+            _t44 = -_t27;
+            _t45 = -_t19;
+            _t46 = -_t22;
+            _sfx7 = -_t18;
+        } else {
+            _t44 = _t27;
+            _t45 = _t19;
+            _t46 = _t22;
+            _sfx7 = _t18;
+        }
+        return makeFromMatrix_s69dd4b8e_2_fma(m, _t0, _t1, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, java.lang.Math.fma(_m_m12, _t16, _t24), java.lang.Math.fma(_m_m21, _t15, -_t21), _t44, _sfx7, 1.0f + _t44, 1.0f - _t44, java.lang.Math.fma(_m_m01, _t15, _t45), java.lang.Math.fma(_m_m02, _t16, _t46), java.lang.Math.fma(_m_m02, _t16, -_t46), java.lang.Math.fma(-_m_m01, _t15, _t45));
+    }
+
+    /** Piece 2 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s69dd4b8e_1_mulAdd(Float3x4 m, float _t13, float _t0, float _t1, float _t18, float _t19, float _t22, float _t27, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15) {
+        float _m_m21 = m.m21();
+        float _t24 = _m_m21 * _t15;
+        float _t25 = m.m11() * _t15;
+        float _sfx9 = (float) java.lang.Math.sqrt(_t13);
+        float _t16 = 1.0f / _sfx9;
+        float _t20 = m.m22() * _t16;
+        float _m_m12 = m.m12();
+        float _t21 = _m_m12 * _t16;
+        float _t44, _t45, _t46, _sfx7;
+        float _m_m01 = m.m01();
+        float _m_m02 = m.m02();
+        if ((_t21 * _t22 - _t19 * _t20) * (_m_m01 * _t15) + ((_t19 * _t24 - _t25 * _t22) * (_m_m02 * _t16) + (_t25 * _t20 - _t21 * _t24) * _t27) < 0.0f) {
+            _t44 = -_t27;
+            _t45 = -_t19;
+            _t46 = -_t22;
+            _sfx7 = -_t18;
+        } else {
+            _t44 = _t27;
+            _t45 = _t19;
+            _t46 = _t22;
+            _sfx7 = _t18;
+        }
+        return makeFromMatrix_s69dd4b8e_2_mulAdd(m, _t0, _t1, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, _m_m12 * _t16 + _t24, _m_m21 * _t15 - _t21, _t44, _sfx7, 1.0f + _t44, 1.0f - _t44, _m_m01 * _t15 + _t45, _m_m02 * _t16 + _t46, _m_m02 * _t16 - _t46, _t45 - _m_m01 * _t15);
+    }
+
+    /** Piece 3 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s69dd4b8e_2_fma(Float3x4 m, float _t0, float _t1, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t47, float _t48, float _t50, float _t51, float _t52, float _t53) {
+        float _m_m11 = m.m11();
+        float _m_m22 = m.m22();
+        float _t59 = java.lang.Math.fma(_m_m11, _t15, java.lang.Math.fma(_m_m22, _t16, _t47));
+        float _t61 = java.lang.Math.fma(_m_m11, _t15, java.lang.Math.fma(_t1, _t16, _t48));
+        float _t62 = java.lang.Math.fma(_m_m22, _t16, java.lang.Math.fma(_t0, _t15, _t48));
+        float _t63 = java.lang.Math.fma(_t0, _t15, java.lang.Math.fma(_t1, _t16, _t47));
+        return makeFromMatrix_s69dd4b8e_3_fma(m, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, _t28, _t32, _t44, _sfx7, _t50, _t51, _t52, _t53, _t59, 0.5f / (float) java.lang.Math.sqrt(_t59), _t61, _t62, _t63, 0.5f / (float) java.lang.Math.sqrt(_t61), 0.5f / (float) java.lang.Math.sqrt(_t62), 0.5f / (float) java.lang.Math.sqrt(_t63));
+    }
+
+    /** Piece 3 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s69dd4b8e_2_mulAdd(Float3x4 m, float _t0, float _t1, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t47, float _t48, float _t50, float _t51, float _t52, float _t53) {
+        float _m_m11 = m.m11();
+        float _m_m22 = m.m22();
+        float _t59 = _m_m11 * _t15 + (_m_m22 * _t16 + _t47);
+        float _t61 = _m_m11 * _t15 + (_t1 * _t16 + _t48);
+        float _t62 = _m_m22 * _t16 + (_t0 * _t15 + _t48);
+        float _t63 = _t0 * _t15 + (_t1 * _t16 + _t47);
+        return makeFromMatrix_s69dd4b8e_3_mulAdd(m, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, _t28, _t32, _t44, _sfx7, _t50, _t51, _t52, _t53, _t59, 0.5f / (float) java.lang.Math.sqrt(_t59), _t61, _t62, _t63, 0.5f / (float) java.lang.Math.sqrt(_t61), 0.5f / (float) java.lang.Math.sqrt(_t62), 0.5f / (float) java.lang.Math.sqrt(_t63));
+    }
+
+    /** Piece 4 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s69dd4b8e_3_fma(Float3x4 m, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t50, float _t51, float _t52, float _t53, float _t59, float _sp0, float _t61, float _t62, float _t63, float _sp1, float _sp2, float _sp3) {
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (java.lang.Math.fma(m.m11(), _t15, java.lang.Math.fma(m.m22(), _t16, _t44)) > 0.0f) {
+            _sfx3 = _sp0 * _t32;
+            _sfx4 = _sp0 * _t52;
+            _sfx5 = _sp0 * _t53;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t59);
+        } else {
+            if (_t44 > Math.max(_t25, _t20)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t63);
+                _sfx4 = _sp3 * _t50;
+                _sfx5 = _sp3 * _t51;
+                _sfx6 = _sp3 * _t32;
+            } else {
+                if (_t25 > _t20) {
+                    _sfx3 = _sp1 * _t50;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t61);
+                    _sfx5 = _sp1 * _t28;
+                    _sfx6 = _sp1 * _t52;
+                } else {
+                    _sfx3 = _sp2 * _t51;
+                    _sfx4 = _sp2 * _t28;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t62);
+                    _sfx6 = _sp2 * _t53;
+                }
+            }
+        }
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /** Piece 4 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s69dd4b8e_3_mulAdd(Float3x4 m, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t50, float _t51, float _t52, float _t53, float _t59, float _sp0, float _t61, float _t62, float _t63, float _sp1, float _sp2, float _sp3) {
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (m.m11() * _t15 + (m.m22() * _t16 + _t44) > 0.0f) {
+            _sfx3 = _sp0 * _t32;
+            _sfx4 = _sp0 * _t52;
+            _sfx5 = _sp0 * _t53;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t59);
+        } else {
+            if (_t44 > Math.max(_t25, _t20)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t63);
+                _sfx4 = _sp3 * _t50;
+                _sfx5 = _sp3 * _t51;
+                _sfx6 = _sp3 * _t32;
+            } else {
+                if (_t25 > _t20) {
+                    _sfx3 = _sp1 * _t50;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t61);
+                    _sfx5 = _sp1 * _t28;
+                    _sfx6 = _sp1 * _t52;
+                } else {
+                    _sfx3 = _sp2 * _t51;
+                    _sfx4 = _sp2 * _t28;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t62);
+                    _sfx6 = _sp2 * _t53;
+                }
+            }
+        }
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /**
+     * Degenerate-input path of {@code makeFromMatrix}: its methods leave here when a column of the
+     * linear block is zero or its squared length leaves the normal floating-point range (or is
+     * NaN); reached only through them.
+     */
+    private static FloatTransform makeFromMatrix_degenerate_fma(Float3x4 m) {
+        float[] _bundle0 = makeFromMatrix_degenerate_s6f79d2fd_1(m);
+        float[] _bundle1 = makeFromMatrix_degenerate_s6f79d2fd_2_fma(m, _bundle0);
+        float[] _bundle2 = makeFromMatrix_degenerate_s6f79d2fd_3_fma(m, _bundle0[0], _bundle1);
+        float[] _tr0 = makeFromMatrix_degenerate_sd22d5f30_4_fma(_bundle0[0], _bundle1, _bundle2);
+        float _t159 = _tr0[0];
+        float _t161 = _tr0[1];
+        float _t164 = _tr0[2];
+        float _t160 = _tr0[4];
+        float _t162 = _tr0[5];
+        float _t165 = _tr0[6];
+        float[] _bundle3 = makeFromMatrix_degenerate_sd22d5f30_5_fma(_bundle0[1], _bundle1[1], _bundle1[2], _bundle1[3], _bundle1[4], _bundle1[5], _bundle1[6], _bundle1[7], _bundle1[8], _bundle1[9], _bundle2[0], _bundle2[1], _bundle2[2], _bundle2[3], _bundle2[4], _bundle2[5], _bundle2[6], _bundle2[7], _bundle2[8], _bundle2[9], _bundle2[10]);
+        float[] _bundle4 = makeFromMatrix_degenerate_sd22d5f30_6_fma(_bundle1, _tr0, _bundle3);
+        float _t197 = _bundle4[0] + _t161 + _t165;
+        float _t198 = 1.0f + _t197;
+        float _t200 = 1.0f + _t161 - _bundle4[0] - _t165;
+        float _t201 = 1.0f + _t165 - _bundle4[0] - _t161;
+        return makeFromMatrix_degenerate_s6f79d2fd_8(m, _tr0, _t161, _t165, _bundle3, _bundle4, _t164 - _t160, _t164 + _t160, _bundle4[1] + _t159, _bundle4[2] + _t162, _t162 - _bundle4[2], _bundle4[1] - _t159, _t197, _t198, 1.0f + _bundle4[0] - _t161 - _t165, _t200, _t201, 0.5f / (float) java.lang.Math.sqrt(_t198), 0.5f / (float) java.lang.Math.sqrt(_t200), 0.5f / (float) java.lang.Math.sqrt(_t201));
+    }
+
+    /**
+     * Degenerate-input path of {@code makeFromMatrix}: its methods leave here when a column of the
+     * linear block is zero or its squared length leaves the normal floating-point range (or is
+     * NaN); reached only through them.
+     */
+    private static FloatTransform makeFromMatrix_degenerate_mulAdd(Float3x4 m) {
+        float[] _bundle0 = makeFromMatrix_degenerate_s6f79d2fd_1(m);
+        float[] _bundle1 = makeFromMatrix_degenerate_s6f79d2fd_2_mulAdd(m, _bundle0);
+        float[] _bundle2 = makeFromMatrix_degenerate_s6f79d2fd_3_mulAdd(m, _bundle0[0], _bundle1);
+        float[] _tr0 = makeFromMatrix_degenerate_sd22d5f30_4_mulAdd(_bundle0[0], _bundle1, _bundle2);
+        float _t159 = _tr0[0];
+        float _t161 = _tr0[1];
+        float _t164 = _tr0[2];
+        float _t160 = _tr0[4];
+        float _t162 = _tr0[5];
+        float _t165 = _tr0[6];
+        float[] _bundle3 = makeFromMatrix_degenerate_sd22d5f30_5_mulAdd(_bundle0[1], _bundle1[1], _bundle1[2], _bundle1[3], _bundle1[4], _bundle1[5], _bundle1[6], _bundle1[7], _bundle1[8], _bundle1[9], _bundle2[0], _bundle2[1], _bundle2[2], _bundle2[3], _bundle2[4], _bundle2[5], _bundle2[6], _bundle2[7], _bundle2[8], _bundle2[9], _bundle2[10]);
+        float[] _bundle4 = makeFromMatrix_degenerate_sd22d5f30_6_mulAdd(_bundle1, _tr0, _bundle3);
+        float _t197 = _bundle4[0] + _t161 + _t165;
+        float _t198 = 1.0f + _t197;
+        float _t200 = 1.0f + _t161 - _bundle4[0] - _t165;
+        float _t201 = 1.0f + _t165 - _bundle4[0] - _t161;
+        return makeFromMatrix_degenerate_s6f79d2fd_8(m, _tr0, _t161, _t165, _bundle3, _bundle4, _t164 - _t160, _t164 + _t160, _bundle4[1] + _t159, _bundle4[2] + _t162, _t162 - _bundle4[2], _bundle4[1] - _t159, _t197, _t198, 1.0f + _bundle4[0] - _t161 - _t165, _t200, _t201, 0.5f / (float) java.lang.Math.sqrt(_t198), 0.5f / (float) java.lang.Math.sqrt(_t200), 0.5f / (float) java.lang.Math.sqrt(_t201));
+    }
+
+    /** Part 1 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s6f79d2fd_1(Float3x4 m) {
+        return new float[] {unitScale(m.m01(), m.m11(), m.m21()), unitScale(m.m02(), m.m12(), m.m22())};
+    }
+
+    /** Part 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s6f79d2fd_2_fma(Float3x4 m, float[] _bundle0) {
+        float _t0 = _bundle0[0];
+        float _t1 = _bundle0[1];
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _m_m20 = m.m20();
+        float _t2 = unitScale(_m_m00, _m_m10, _m_m20);
+        float _t12 = m.m21() * _t0;
+        float _t13 = m.m01() * _t0;
+        float _t14 = m.m11() * _t0;
+        float _t15 = m.m22() * _t1;
+        float _t16 = m.m02() * _t1;
+        float _t17 = m.m12() * _t1;
+        float _t18 = _m_m20 * _t2;
+        float _t19 = _m_m00 * _t2;
+        float _t20 = _m_m10 * _t2;
+        float _t28 = java.lang.Math.fma(_t15, _t15, java.lang.Math.fma(_t16, _t16, _t17 * _t17));
+        float _t29 = java.lang.Math.fma(_t18, _t18, java.lang.Math.fma(_t19, _t19, _t20 * _t20));
+        float _t30 = 1.0f / (float) java.lang.Math.sqrt(_t29);
+        float _t31 = 1.0f / (float) java.lang.Math.sqrt(_t28);
+        return new float[] {_t2, java.lang.Math.fma(_t12, _t12, java.lang.Math.fma(_t13, _t13, _t14 * _t14)), _t28, _t29, _t30 * _t20, _t30 * _t18, _t30 * _t19, _t31 * _t17, _t31 * _t15, _t31 * _t16};
+    }
+
+    /** Part 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s6f79d2fd_2_mulAdd(Float3x4 m, float[] _bundle0) {
+        float _t0 = _bundle0[0];
+        float _t1 = _bundle0[1];
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _m_m20 = m.m20();
+        float _t2 = unitScale(_m_m00, _m_m10, _m_m20);
+        float _t12 = m.m21() * _t0;
+        float _t13 = m.m01() * _t0;
+        float _t14 = m.m11() * _t0;
+        float _t15 = m.m22() * _t1;
+        float _t16 = m.m02() * _t1;
+        float _t17 = m.m12() * _t1;
+        float _t18 = _m_m20 * _t2;
+        float _t19 = _m_m00 * _t2;
+        float _t20 = _m_m10 * _t2;
+        float _t28 = _t15 * _t15 + (_t16 * _t16 + _t17 * _t17);
+        float _t29 = _t18 * _t18 + (_t19 * _t19 + _t20 * _t20);
+        float _t30 = 1.0f / (float) java.lang.Math.sqrt(_t29);
+        float _t31 = 1.0f / (float) java.lang.Math.sqrt(_t28);
+        return new float[] {_t2, _t12 * _t12 + (_t13 * _t13 + _t14 * _t14), _t28, _t29, _t30 * _t20, _t30 * _t18, _t30 * _t19, _t31 * _t17, _t31 * _t15, _t31 * _t16};
+    }
+
+    /** Part 3 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s6f79d2fd_3_fma(Float3x4 m, float _t0, float[] _bundle1) {
+        float _t38 = _bundle1[7];
+        float _t39 = _bundle1[8];
+        float _t40 = _bundle1[9];
+        float _t32 = 1.0f / (float) java.lang.Math.sqrt(_bundle1[1]);
+        float _t41 = _t32 * (m.m01() * _t0);
+        float _t42 = _t32 * (m.m11() * _t0);
+        float _t43 = _t32 * (m.m21() * _t0);
+        float _t46 = java.lang.Math.abs(_t39);
+        float _t47 = java.lang.Math.abs(_t40);
+        float _t48 = java.lang.Math.abs(_t43);
+        float _t49 = java.lang.Math.abs(_t41);
+        float _t85 = _t46 < _t47 ? -_t40 : _t39;
+        float _t86 = _t48 < _t49 ? -_t41 : _t43;
+        float _t94 = 1.0f / (float) java.lang.Math.sqrt(java.lang.Math.fma(_t38, _t38, _t85 * _t85));
+        float _t95 = 1.0f / (float) java.lang.Math.sqrt(java.lang.Math.fma(_t42, _t42, _t86 * _t86));
+        return new float[] {_t41, _t42, _t43, _t85, _t86, _t94, _t95, _t94 * (_t46 < _t47 ? _t38 : 0.0f), _t95 * (_t48 < _t49 ? _t42 : 0.0f), _t94 * (_t46 < _t47 ? 0.0f : -_t38), _t95 * (_t48 < _t49 ? 0.0f : -_t42)};
+    }
+
+    /** Part 3 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s6f79d2fd_3_mulAdd(Float3x4 m, float _t0, float[] _bundle1) {
+        float _t38 = _bundle1[7];
+        float _t39 = _bundle1[8];
+        float _t40 = _bundle1[9];
+        float _t32 = 1.0f / (float) java.lang.Math.sqrt(_bundle1[1]);
+        float _t41 = _t32 * (m.m01() * _t0);
+        float _t42 = _t32 * (m.m11() * _t0);
+        float _t43 = _t32 * (m.m21() * _t0);
+        float _t46 = java.lang.Math.abs(_t39);
+        float _t47 = java.lang.Math.abs(_t40);
+        float _t48 = java.lang.Math.abs(_t43);
+        float _t49 = java.lang.Math.abs(_t41);
+        float _t85 = _t46 < _t47 ? -_t40 : _t39;
+        float _t86 = _t48 < _t49 ? -_t41 : _t43;
+        float _t94 = 1.0f / (float) java.lang.Math.sqrt(_t38 * _t38 + _t85 * _t85);
+        float _t95 = 1.0f / (float) java.lang.Math.sqrt(_t42 * _t42 + _t86 * _t86);
+        return new float[] {_t41, _t42, _t43, _t85, _t86, _t94, _t95, _t94 * (_t46 < _t47 ? _t38 : 0.0f), _t95 * (_t48 < _t49 ? _t42 : 0.0f), _t94 * (_t46 < _t47 ? 0.0f : -_t38), _t95 * (_t48 < _t49 ? 0.0f : -_t42)};
+    }
+
+    /** Piece 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_degenerate_s6f79d2fd_8(Float3x4 m, float[] _tr0, float _t161, float _t165, float[] _bundle3, float[] _bundle4, float _t173, float _t175, float _t190, float _t191, float _t192, float _t193, float _t197, float _t198, float _t199, float _t200, float _t201, float _sp0, float _sp1, float _sp2) {
+        float _sp3 = 0.5f / (float) java.lang.Math.sqrt(_t199);
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (_t197 > 0.0f) {
+            _sfx3 = _sp0 * _t173;
+            _sfx4 = _sp0 * _t192;
+            _sfx5 = _sp0 * _t193;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t198);
+        } else {
+            if (_bundle4[0] > Math.max(_t161, _t165)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t199);
+                _sfx4 = _sp3 * _t190;
+                _sfx5 = _sp3 * _t191;
+                _sfx6 = _sp3 * _t173;
+            } else {
+                if (_t161 > _t165) {
+                    _sfx3 = _sp1 * _t190;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t200);
+                    _sfx5 = _sp1 * _t175;
+                    _sfx6 = _sp1 * _t192;
+                } else {
+                    _sfx3 = _sp2 * _t191;
+                    _sfx4 = _sp2 * _t175;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t201);
+                    _sfx6 = _sp2 * _t193;
+                }
+            }
+        }
+        float _sfx9 = _bundle3[0];
+        float _sfx7 = _bundle4[3];
+        float _el0 = m.m03();
+        float _el1 = m.m13();
+        float _el2 = m.m23();
+        return new FloatTransform(_el0, _el1, _el2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _tr0[3], _sfx9);
+    }
+
+    /**
+     * Create the TRS decomposition of the given affine matrix: translation from the last column,
+     * scale from the column lengths of the upper-left 3x3 block, rotation from the
+     * column-normalized block (scale is removed by normalizing the columns, but shear is not
+     * removed: a sheared block yields a rotation quaternion that is not unit length; a mirroring
+     * block (negative determinant) gives a negative x scale, and the rotation of the block with its
+     * first column negated).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param m the matrix to convert
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromMatrix(Float4x4 m) {
+        if (!org.joml2.internal.FmaSwitch.ON) return makeFromMatrix_mulAdd(m);
+        float _m_m21 = m.m21();
+        float _m_m01 = m.m01();
+        float _m_m11 = m.m11();
+        float _t12 = java.lang.Math.fma(_m_m21, _m_m21, java.lang.Math.fma(_m_m01, _m_m01, _m_m11 * _m_m11));
+        if (!(_t12 > 1.1754944E-38f && _t12 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _m_m22 = m.m22();
+        float _m_m02 = m.m02();
+        float _m_m12 = m.m12();
+        float _t13 = java.lang.Math.fma(_m_m22, _m_m22, java.lang.Math.fma(_m_m02, _m_m02, _m_m12 * _m_m12));
+        if (!(_t13 > 1.1754944E-38f && _t13 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _m_m20 = m.m20();
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _t14 = java.lang.Math.fma(_m_m20, _m_m20, java.lang.Math.fma(_m_m00, _m_m00, _m_m10 * _m_m10));
+        if (!(_t14 > 1.1754944E-38f && _t14 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_fma(m);
+        float _t18 = (float) java.lang.Math.sqrt(_t14);
+        float _t17 = 1.0f / _t18;
+        float _sfx8 = (float) java.lang.Math.sqrt(_t12);
+        return makeFromMatrix_s4d2e9ff7_1_fma(m, _t13, -_m_m11, -_m_m22, _t18, _m_m10 * _t17, _m_m20 * _t17, _m_m00 * _t17, m.m03(), m.m13(), m.m23(), _sfx8, 1.0f / _sfx8);
+    }
+
+    /** {@code makeFromMatrix} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private static FloatTransform makeFromMatrix_mulAdd(Float4x4 m) {
+        float _m_m21 = m.m21();
+        float _m_m01 = m.m01();
+        float _m_m11 = m.m11();
+        float _t12 = _m_m21 * _m_m21 + (_m_m01 * _m_m01 + _m_m11 * _m_m11);
+        if (!(_t12 > 1.1754944E-38f && _t12 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _m_m22 = m.m22();
+        float _m_m02 = m.m02();
+        float _m_m12 = m.m12();
+        float _t13 = _m_m22 * _m_m22 + (_m_m02 * _m_m02 + _m_m12 * _m_m12);
+        if (!(_t13 > 1.1754944E-38f && _t13 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _m_m20 = m.m20();
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _t14 = _m_m20 * _m_m20 + (_m_m00 * _m_m00 + _m_m10 * _m_m10);
+        if (!(_t14 > 1.1754944E-38f && _t14 < Float.POSITIVE_INFINITY)) return makeFromMatrix_degenerate_mulAdd(m);
+        float _t18 = (float) java.lang.Math.sqrt(_t14);
+        float _t17 = 1.0f / _t18;
+        float _sfx8 = (float) java.lang.Math.sqrt(_t12);
+        return makeFromMatrix_s4d2e9ff7_1_mulAdd(m, _t13, -_m_m11, -_m_m22, _t18, _m_m10 * _t17, _m_m20 * _t17, _m_m00 * _t17, m.m03(), m.m13(), m.m23(), _sfx8, 1.0f / _sfx8);
+    }
+
+    /** Piece 2 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s4d2e9ff7_1_fma(Float4x4 m, float _t13, float _t0, float _t1, float _t18, float _t19, float _t22, float _t27, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15) {
+        float _m_m21 = m.m21();
+        float _t24 = _m_m21 * _t15;
+        float _t25 = m.m11() * _t15;
+        float _sfx9 = (float) java.lang.Math.sqrt(_t13);
+        float _t16 = 1.0f / _sfx9;
+        float _t20 = m.m22() * _t16;
+        float _m_m12 = m.m12();
+        float _t21 = _m_m12 * _t16;
+        float _t44, _t45, _t46, _sfx7;
+        float _m_m01 = m.m01();
+        float _m_m02 = m.m02();
+        if (java.lang.Math.fma(java.lang.Math.fma(-_t19, _t20, _t21 * _t22), _m_m01 * _t15, java.lang.Math.fma(java.lang.Math.fma(_t19, _t24, -(_t25 * _t22)), _m_m02 * _t16, java.lang.Math.fma(_t25, _t20, -(_t21 * _t24)) * _t27)) < 0.0f) {
+            _t44 = -_t27;
+            _t45 = -_t19;
+            _t46 = -_t22;
+            _sfx7 = -_t18;
+        } else {
+            _t44 = _t27;
+            _t45 = _t19;
+            _t46 = _t22;
+            _sfx7 = _t18;
+        }
+        return makeFromMatrix_s4d2e9ff7_2_fma(m, _t0, _t1, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, java.lang.Math.fma(_m_m12, _t16, _t24), java.lang.Math.fma(_m_m21, _t15, -_t21), _t44, _sfx7, 1.0f + _t44, 1.0f - _t44, java.lang.Math.fma(_m_m01, _t15, _t45), java.lang.Math.fma(_m_m02, _t16, _t46), java.lang.Math.fma(_m_m02, _t16, -_t46), java.lang.Math.fma(-_m_m01, _t15, _t45));
+    }
+
+    /** Piece 2 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s4d2e9ff7_1_mulAdd(Float4x4 m, float _t13, float _t0, float _t1, float _t18, float _t19, float _t22, float _t27, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15) {
+        float _m_m21 = m.m21();
+        float _t24 = _m_m21 * _t15;
+        float _t25 = m.m11() * _t15;
+        float _sfx9 = (float) java.lang.Math.sqrt(_t13);
+        float _t16 = 1.0f / _sfx9;
+        float _t20 = m.m22() * _t16;
+        float _m_m12 = m.m12();
+        float _t21 = _m_m12 * _t16;
+        float _t44, _t45, _t46, _sfx7;
+        float _m_m01 = m.m01();
+        float _m_m02 = m.m02();
+        if ((_t21 * _t22 - _t19 * _t20) * (_m_m01 * _t15) + ((_t19 * _t24 - _t25 * _t22) * (_m_m02 * _t16) + (_t25 * _t20 - _t21 * _t24) * _t27) < 0.0f) {
+            _t44 = -_t27;
+            _t45 = -_t19;
+            _t46 = -_t22;
+            _sfx7 = -_t18;
+        } else {
+            _t44 = _t27;
+            _t45 = _t19;
+            _t46 = _t22;
+            _sfx7 = _t18;
+        }
+        return makeFromMatrix_s4d2e9ff7_2_mulAdd(m, _t0, _t1, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, _m_m12 * _t16 + _t24, _m_m21 * _t15 - _t21, _t44, _sfx7, 1.0f + _t44, 1.0f - _t44, _m_m01 * _t15 + _t45, _m_m02 * _t16 + _t46, _m_m02 * _t16 - _t46, _t45 - _m_m01 * _t15);
+    }
+
+    /** Piece 3 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s4d2e9ff7_2_fma(Float4x4 m, float _t0, float _t1, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t47, float _t48, float _t50, float _t51, float _t52, float _t53) {
+        float _m_m11 = m.m11();
+        float _m_m22 = m.m22();
+        float _t59 = java.lang.Math.fma(_m_m11, _t15, java.lang.Math.fma(_m_m22, _t16, _t47));
+        float _t61 = java.lang.Math.fma(_m_m11, _t15, java.lang.Math.fma(_t1, _t16, _t48));
+        float _t62 = java.lang.Math.fma(_m_m22, _t16, java.lang.Math.fma(_t0, _t15, _t48));
+        float _t63 = java.lang.Math.fma(_t0, _t15, java.lang.Math.fma(_t1, _t16, _t47));
+        return makeFromMatrix_s4d2e9ff7_3_fma(m, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, _t28, _t32, _t44, _sfx7, _t50, _t51, _t52, _t53, _t59, 0.5f / (float) java.lang.Math.sqrt(_t59), _t61, _t62, _t63, 0.5f / (float) java.lang.Math.sqrt(_t61), 0.5f / (float) java.lang.Math.sqrt(_t62), 0.5f / (float) java.lang.Math.sqrt(_t63));
+    }
+
+    /** Piece 3 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s4d2e9ff7_2_mulAdd(Float4x4 m, float _t0, float _t1, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t47, float _t48, float _t50, float _t51, float _t52, float _t53) {
+        float _m_m11 = m.m11();
+        float _m_m22 = m.m22();
+        float _t59 = _m_m11 * _t15 + (_m_m22 * _t16 + _t47);
+        float _t61 = _m_m11 * _t15 + (_t1 * _t16 + _t48);
+        float _t62 = _m_m22 * _t16 + (_t0 * _t15 + _t48);
+        float _t63 = _t0 * _t15 + (_t1 * _t16 + _t47);
+        return makeFromMatrix_s4d2e9ff7_3_mulAdd(m, _sfx0, _sfx1, _sfx2, _sfx8, _t15, _t25, _sfx9, _t16, _t20, _t28, _t32, _t44, _sfx7, _t50, _t51, _t52, _t53, _t59, 0.5f / (float) java.lang.Math.sqrt(_t59), _t61, _t62, _t63, 0.5f / (float) java.lang.Math.sqrt(_t61), 0.5f / (float) java.lang.Math.sqrt(_t62), 0.5f / (float) java.lang.Math.sqrt(_t63));
+    }
+
+    /** Piece 4 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s4d2e9ff7_3_fma(Float4x4 m, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t50, float _t51, float _t52, float _t53, float _t59, float _sp0, float _t61, float _t62, float _t63, float _sp1, float _sp2, float _sp3) {
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (java.lang.Math.fma(m.m11(), _t15, java.lang.Math.fma(m.m22(), _t16, _t44)) > 0.0f) {
+            _sfx3 = _sp0 * _t32;
+            _sfx4 = _sp0 * _t52;
+            _sfx5 = _sp0 * _t53;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t59);
+        } else {
+            if (_t44 > Math.max(_t25, _t20)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t63);
+                _sfx4 = _sp3 * _t50;
+                _sfx5 = _sp3 * _t51;
+                _sfx6 = _sp3 * _t32;
+            } else {
+                if (_t25 > _t20) {
+                    _sfx3 = _sp1 * _t50;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t61);
+                    _sfx5 = _sp1 * _t28;
+                    _sfx6 = _sp1 * _t52;
+                } else {
+                    _sfx3 = _sp2 * _t51;
+                    _sfx4 = _sp2 * _t28;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t62);
+                    _sfx6 = _sp2 * _t53;
+                }
+            }
+        }
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /** Piece 4 of {@code makeFromMatrix}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_s4d2e9ff7_3_mulAdd(Float4x4 m, float _sfx0, float _sfx1, float _sfx2, float _sfx8, float _t15, float _t25, float _sfx9, float _t16, float _t20, float _t28, float _t32, float _t44, float _sfx7, float _t50, float _t51, float _t52, float _t53, float _t59, float _sp0, float _t61, float _t62, float _t63, float _sp1, float _sp2, float _sp3) {
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (m.m11() * _t15 + (m.m22() * _t16 + _t44) > 0.0f) {
+            _sfx3 = _sp0 * _t32;
+            _sfx4 = _sp0 * _t52;
+            _sfx5 = _sp0 * _t53;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t59);
+        } else {
+            if (_t44 > Math.max(_t25, _t20)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t63);
+                _sfx4 = _sp3 * _t50;
+                _sfx5 = _sp3 * _t51;
+                _sfx6 = _sp3 * _t32;
+            } else {
+                if (_t25 > _t20) {
+                    _sfx3 = _sp1 * _t50;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t61);
+                    _sfx5 = _sp1 * _t28;
+                    _sfx6 = _sp1 * _t52;
+                } else {
+                    _sfx3 = _sp2 * _t51;
+                    _sfx4 = _sp2 * _t28;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t62);
+                    _sfx6 = _sp2 * _t53;
+                }
+            }
+        }
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /**
+     * Degenerate-input path of {@code makeFromMatrix}: its methods leave here when a column of the
+     * linear block is zero or its squared length leaves the normal floating-point range (or is
+     * NaN); reached only through them.
+     */
+    private static FloatTransform makeFromMatrix_degenerate_fma(Float4x4 m) {
+        float[] _bundle0 = makeFromMatrix_degenerate_s79717668_1(m);
+        float[] _bundle1 = makeFromMatrix_degenerate_s79717668_2_fma(m, _bundle0);
+        float[] _bundle2 = makeFromMatrix_degenerate_s79717668_3_fma(m, _bundle0[0], _bundle1);
+        float[] _tr0 = makeFromMatrix_degenerate_sd22d5f30_4_fma(_bundle0[0], _bundle1, _bundle2);
+        float _t159 = _tr0[0];
+        float _t161 = _tr0[1];
+        float _t164 = _tr0[2];
+        float _t160 = _tr0[4];
+        float _t162 = _tr0[5];
+        float _t165 = _tr0[6];
+        float[] _bundle3 = makeFromMatrix_degenerate_sd22d5f30_5_fma(_bundle0[1], _bundle1[1], _bundle1[2], _bundle1[3], _bundle1[4], _bundle1[5], _bundle1[6], _bundle1[7], _bundle1[8], _bundle1[9], _bundle2[0], _bundle2[1], _bundle2[2], _bundle2[3], _bundle2[4], _bundle2[5], _bundle2[6], _bundle2[7], _bundle2[8], _bundle2[9], _bundle2[10]);
+        float[] _bundle4 = makeFromMatrix_degenerate_sd22d5f30_6_fma(_bundle1, _tr0, _bundle3);
+        float _t197 = _bundle4[0] + _t161 + _t165;
+        float _t198 = 1.0f + _t197;
+        float _t200 = 1.0f + _t161 - _bundle4[0] - _t165;
+        float _t201 = 1.0f + _t165 - _bundle4[0] - _t161;
+        return makeFromMatrix_degenerate_s79717668_8(m, _tr0, _t161, _t165, _bundle3, _bundle4, _t164 - _t160, _t164 + _t160, _bundle4[1] + _t159, _bundle4[2] + _t162, _t162 - _bundle4[2], _bundle4[1] - _t159, _t197, _t198, 1.0f + _bundle4[0] - _t161 - _t165, _t200, _t201, 0.5f / (float) java.lang.Math.sqrt(_t198), 0.5f / (float) java.lang.Math.sqrt(_t200), 0.5f / (float) java.lang.Math.sqrt(_t201));
+    }
+
+    /**
+     * Degenerate-input path of {@code makeFromMatrix}: its methods leave here when a column of the
+     * linear block is zero or its squared length leaves the normal floating-point range (or is
+     * NaN); reached only through them.
+     */
+    private static FloatTransform makeFromMatrix_degenerate_mulAdd(Float4x4 m) {
+        float[] _bundle0 = makeFromMatrix_degenerate_s79717668_1(m);
+        float[] _bundle1 = makeFromMatrix_degenerate_s79717668_2_mulAdd(m, _bundle0);
+        float[] _bundle2 = makeFromMatrix_degenerate_s79717668_3_mulAdd(m, _bundle0[0], _bundle1);
+        float[] _tr0 = makeFromMatrix_degenerate_sd22d5f30_4_mulAdd(_bundle0[0], _bundle1, _bundle2);
+        float _t159 = _tr0[0];
+        float _t161 = _tr0[1];
+        float _t164 = _tr0[2];
+        float _t160 = _tr0[4];
+        float _t162 = _tr0[5];
+        float _t165 = _tr0[6];
+        float[] _bundle3 = makeFromMatrix_degenerate_sd22d5f30_5_mulAdd(_bundle0[1], _bundle1[1], _bundle1[2], _bundle1[3], _bundle1[4], _bundle1[5], _bundle1[6], _bundle1[7], _bundle1[8], _bundle1[9], _bundle2[0], _bundle2[1], _bundle2[2], _bundle2[3], _bundle2[4], _bundle2[5], _bundle2[6], _bundle2[7], _bundle2[8], _bundle2[9], _bundle2[10]);
+        float[] _bundle4 = makeFromMatrix_degenerate_sd22d5f30_6_mulAdd(_bundle1, _tr0, _bundle3);
+        float _t197 = _bundle4[0] + _t161 + _t165;
+        float _t198 = 1.0f + _t197;
+        float _t200 = 1.0f + _t161 - _bundle4[0] - _t165;
+        float _t201 = 1.0f + _t165 - _bundle4[0] - _t161;
+        return makeFromMatrix_degenerate_s79717668_8(m, _tr0, _t161, _t165, _bundle3, _bundle4, _t164 - _t160, _t164 + _t160, _bundle4[1] + _t159, _bundle4[2] + _t162, _t162 - _bundle4[2], _bundle4[1] - _t159, _t197, _t198, 1.0f + _bundle4[0] - _t161 - _t165, _t200, _t201, 0.5f / (float) java.lang.Math.sqrt(_t198), 0.5f / (float) java.lang.Math.sqrt(_t200), 0.5f / (float) java.lang.Math.sqrt(_t201));
+    }
+
+    /** Part 1 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s79717668_1(Float4x4 m) {
+        return new float[] {unitScale(m.m01(), m.m11(), m.m21()), unitScale(m.m02(), m.m12(), m.m22())};
+    }
+
+    /** Part 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s79717668_2_fma(Float4x4 m, float[] _bundle0) {
+        float _t0 = _bundle0[0];
+        float _t1 = _bundle0[1];
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _m_m20 = m.m20();
+        float _t2 = unitScale(_m_m00, _m_m10, _m_m20);
+        float _t12 = m.m21() * _t0;
+        float _t13 = m.m01() * _t0;
+        float _t14 = m.m11() * _t0;
+        float _t15 = m.m22() * _t1;
+        float _t16 = m.m02() * _t1;
+        float _t17 = m.m12() * _t1;
+        float _t18 = _m_m20 * _t2;
+        float _t19 = _m_m00 * _t2;
+        float _t20 = _m_m10 * _t2;
+        float _t28 = java.lang.Math.fma(_t15, _t15, java.lang.Math.fma(_t16, _t16, _t17 * _t17));
+        float _t29 = java.lang.Math.fma(_t18, _t18, java.lang.Math.fma(_t19, _t19, _t20 * _t20));
+        float _t30 = 1.0f / (float) java.lang.Math.sqrt(_t29);
+        float _t31 = 1.0f / (float) java.lang.Math.sqrt(_t28);
+        return new float[] {_t2, java.lang.Math.fma(_t12, _t12, java.lang.Math.fma(_t13, _t13, _t14 * _t14)), _t28, _t29, _t30 * _t20, _t30 * _t18, _t30 * _t19, _t31 * _t17, _t31 * _t15, _t31 * _t16};
+    }
+
+    /** Part 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s79717668_2_mulAdd(Float4x4 m, float[] _bundle0) {
+        float _t0 = _bundle0[0];
+        float _t1 = _bundle0[1];
+        float _m_m00 = m.m00();
+        float _m_m10 = m.m10();
+        float _m_m20 = m.m20();
+        float _t2 = unitScale(_m_m00, _m_m10, _m_m20);
+        float _t12 = m.m21() * _t0;
+        float _t13 = m.m01() * _t0;
+        float _t14 = m.m11() * _t0;
+        float _t15 = m.m22() * _t1;
+        float _t16 = m.m02() * _t1;
+        float _t17 = m.m12() * _t1;
+        float _t18 = _m_m20 * _t2;
+        float _t19 = _m_m00 * _t2;
+        float _t20 = _m_m10 * _t2;
+        float _t28 = _t15 * _t15 + (_t16 * _t16 + _t17 * _t17);
+        float _t29 = _t18 * _t18 + (_t19 * _t19 + _t20 * _t20);
+        float _t30 = 1.0f / (float) java.lang.Math.sqrt(_t29);
+        float _t31 = 1.0f / (float) java.lang.Math.sqrt(_t28);
+        return new float[] {_t2, _t12 * _t12 + (_t13 * _t13 + _t14 * _t14), _t28, _t29, _t30 * _t20, _t30 * _t18, _t30 * _t19, _t31 * _t17, _t31 * _t15, _t31 * _t16};
+    }
+
+    /** Part 3 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s79717668_3_fma(Float4x4 m, float _t0, float[] _bundle1) {
+        float _t38 = _bundle1[7];
+        float _t39 = _bundle1[8];
+        float _t40 = _bundle1[9];
+        float _t32 = 1.0f / (float) java.lang.Math.sqrt(_bundle1[1]);
+        float _t41 = _t32 * (m.m01() * _t0);
+        float _t42 = _t32 * (m.m11() * _t0);
+        float _t43 = _t32 * (m.m21() * _t0);
+        float _t46 = java.lang.Math.abs(_t39);
+        float _t47 = java.lang.Math.abs(_t40);
+        float _t48 = java.lang.Math.abs(_t43);
+        float _t49 = java.lang.Math.abs(_t41);
+        float _t85 = _t46 < _t47 ? -_t40 : _t39;
+        float _t86 = _t48 < _t49 ? -_t41 : _t43;
+        float _t94 = 1.0f / (float) java.lang.Math.sqrt(java.lang.Math.fma(_t38, _t38, _t85 * _t85));
+        float _t95 = 1.0f / (float) java.lang.Math.sqrt(java.lang.Math.fma(_t42, _t42, _t86 * _t86));
+        return new float[] {_t41, _t42, _t43, _t85, _t86, _t94, _t95, _t94 * (_t46 < _t47 ? _t38 : 0.0f), _t95 * (_t48 < _t49 ? _t42 : 0.0f), _t94 * (_t46 < _t47 ? 0.0f : -_t38), _t95 * (_t48 < _t49 ? 0.0f : -_t42)};
+    }
+
+    /** Part 3 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static float[] makeFromMatrix_degenerate_s79717668_3_mulAdd(Float4x4 m, float _t0, float[] _bundle1) {
+        float _t38 = _bundle1[7];
+        float _t39 = _bundle1[8];
+        float _t40 = _bundle1[9];
+        float _t32 = 1.0f / (float) java.lang.Math.sqrt(_bundle1[1]);
+        float _t41 = _t32 * (m.m01() * _t0);
+        float _t42 = _t32 * (m.m11() * _t0);
+        float _t43 = _t32 * (m.m21() * _t0);
+        float _t46 = java.lang.Math.abs(_t39);
+        float _t47 = java.lang.Math.abs(_t40);
+        float _t48 = java.lang.Math.abs(_t43);
+        float _t49 = java.lang.Math.abs(_t41);
+        float _t85 = _t46 < _t47 ? -_t40 : _t39;
+        float _t86 = _t48 < _t49 ? -_t41 : _t43;
+        float _t94 = 1.0f / (float) java.lang.Math.sqrt(_t38 * _t38 + _t85 * _t85);
+        float _t95 = 1.0f / (float) java.lang.Math.sqrt(_t42 * _t42 + _t86 * _t86);
+        return new float[] {_t41, _t42, _t43, _t85, _t86, _t94, _t95, _t94 * (_t46 < _t47 ? _t38 : 0.0f), _t95 * (_t48 < _t49 ? _t42 : 0.0f), _t94 * (_t46 < _t47 ? 0.0f : -_t38), _t95 * (_t48 < _t49 ? 0.0f : -_t42)};
+    }
+
+    /** Piece 2 of {@code makeFromMatrix_degenerate}, split to fit the inline budget; reached only through it. */
+    private static FloatTransform makeFromMatrix_degenerate_s79717668_8(Float4x4 m, float[] _tr0, float _t161, float _t165, float[] _bundle3, float[] _bundle4, float _t173, float _t175, float _t190, float _t191, float _t192, float _t193, float _t197, float _t198, float _t199, float _t200, float _t201, float _sp0, float _sp1, float _sp2) {
+        float _sp3 = 0.5f / (float) java.lang.Math.sqrt(_t199);
+        float _sfx3, _sfx4, _sfx5, _sfx6;
+        if (_t197 > 0.0f) {
+            _sfx3 = _sp0 * _t173;
+            _sfx4 = _sp0 * _t192;
+            _sfx5 = _sp0 * _t193;
+            _sfx6 = 0.5f * (float) java.lang.Math.sqrt(_t198);
+        } else {
+            if (_bundle4[0] > Math.max(_t161, _t165)) {
+                _sfx3 = 0.5f * (float) java.lang.Math.sqrt(_t199);
+                _sfx4 = _sp3 * _t190;
+                _sfx5 = _sp3 * _t191;
+                _sfx6 = _sp3 * _t173;
+            } else {
+                if (_t161 > _t165) {
+                    _sfx3 = _sp1 * _t190;
+                    _sfx4 = 0.5f * (float) java.lang.Math.sqrt(_t200);
+                    _sfx5 = _sp1 * _t175;
+                    _sfx6 = _sp1 * _t192;
+                } else {
+                    _sfx3 = _sp2 * _t191;
+                    _sfx4 = _sp2 * _t175;
+                    _sfx5 = 0.5f * (float) java.lang.Math.sqrt(_t201);
+                    _sfx6 = _sp2 * _t193;
+                }
+            }
+        }
+        float _sfx9 = _bundle3[0];
+        float _sfx7 = _bundle4[3];
+        float _el0 = m.m03();
+        float _el1 = m.m13();
+        float _el2 = m.m23();
+        return new FloatTransform(_el0, _el1, _el2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _tr0[3], _sfx9);
+    }
+
+    /**
+     * Create the given rigid transform's motion (translation and rotation), with scale = 1.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param r the rigid transform to convert
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromRigid(FloatRigid r) {
+        float rTX = r.tX();
+        float rTY = r.tY();
+        float rTZ = r.tZ();
+        float rRX = r.rX();
+        float rRY = r.rY();
+        float rRZ = r.rZ();
+        float rRW = r.rW();
+        return new FloatTransform(rTX, rTY, rTZ, rRX, rRY, rRZ, rRW, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create the given rigid transform's motion (translation and rotation), with scale = 1.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param rTX the {@code tX} component of the rigid transform
+     *        {@code (rTX, rTY, rTZ, rRX, rRY, rRZ, rRW)}
+     * @param rTY the {@code tY} component of the rigid transform
+     *        {@code (rTX, rTY, rTZ, rRX, rRY, rRZ, rRW)}
+     * @param rTZ the {@code tZ} component of the rigid transform
+     *        {@code (rTX, rTY, rTZ, rRX, rRY, rRZ, rRW)}
+     * @param rRX the {@code rX} component of the rigid transform
+     *        {@code (rTX, rTY, rTZ, rRX, rRY, rRZ, rRW)}
+     * @param rRY the {@code rY} component of the rigid transform
+     *        {@code (rTX, rTY, rTZ, rRX, rRY, rRZ, rRW)}
+     * @param rRZ the {@code rZ} component of the rigid transform
+     *        {@code (rTX, rTY, rTZ, rRX, rRY, rRZ, rRW)}
+     * @param rRW the {@code rW} component of the rigid transform
+     *        {@code (rTX, rTY, rTZ, rRX, rRY, rRZ, rRW)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeFromRigid(float rTX, float rTY, float rTZ, float rRX, float rRY, float rRZ, float rRW) {
+        return new FloatTransform(rTX, rTY, rTZ, rRX, rRY, rRZ, rRW, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Convert this transform's rigid motion (rotation and translation) to a unit dual quaternion;
+     * the scale is dropped (dual quaternions cannot represent it).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the resulting dual quaternion
+     */
+    public FloatDualQuat toDualQuat() {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * this.tZ;
+            float _t1 = 0.5f * this.tY;
+            float _t2 = 0.5f * this.tX;
+            return new FloatDualQuat(this.rX, this.rY, this.rZ, this.rW, java.lang.Math.fma(-this.rY, _t0, java.lang.Math.fma(this.rZ, _t1, this.rW * _t2)), java.lang.Math.fma(this.rX, _t0, java.lang.Math.fma(this.rW, _t1, -(this.rZ * _t2))), java.lang.Math.fma(this.rW, _t0, java.lang.Math.fma(this.rY, _t2, -(this.rX * _t1))), -java.lang.Math.fma(this.rZ, _t0, java.lang.Math.fma(this.rX, _t2, this.rY * _t1)));
+        } else {
+            float _t0 = 0.5f * this.tZ;
+            float _t1 = 0.5f * this.tY;
+            float _t2 = 0.5f * this.tX;
+            return new FloatDualQuat(this.rX, this.rY, this.rZ, this.rW, this.rZ * _t1 + this.rW * _t2 - this.rY * _t0, this.rX * _t0 + (this.rW * _t1 - this.rZ * _t2), this.rW * _t0 + (this.rY * _t2 - this.rX * _t1), -(this.rZ * _t0 + (this.rX * _t2 + this.rY * _t1)));
+        }
+    }
+
+    /** Private per-column body of {@code toMatrix}, stored into {@code _m}; reached only through it. */
+    private void toMatrix_s0_c0_fma(float _t3, float _t0, float _t4, float _t5, float[] _m) {
+        _m[0] = java.lang.Math.fma(-java.lang.Math.fma(this.rY, this.rY, _t3), _t0, this.sX);
+        _m[4] = java.lang.Math.fma(this.rX, this.rY, _t4) * _t0;
+        _m[8] = java.lang.Math.fma(this.rX, this.rZ, -_t5) * _t0;
+        _m[12] = 0.0f;
+    }
+
+    /** Private per-column body of {@code toMatrix}, stored into {@code _m}; reached only through it. */
+    private void toMatrix_s0_c0_mulAdd(float _t3, float _t0, float _t4, float _t5, float[] _m) {
+        _m[0] = this.sX - (this.rY * this.rY + _t3) * _t0;
+        _m[4] = (this.rX * this.rY + _t4) * _t0;
+        _m[8] = (this.rX * this.rZ - _t5) * _t0;
+        _m[12] = 0.0f;
+    }
+
+    /** Private per-column body of {@code toMatrix}, stored into {@code _m}; reached only through it. */
+    private void toMatrix_s0_c1_fma(float _t4, float _t1, float _t3, float _t6, float[] _m) {
+        _m[1] = java.lang.Math.fma(this.rX, this.rY, -_t4) * _t1;
+        _m[5] = java.lang.Math.fma(-java.lang.Math.fma(this.rX, this.rX, _t3), _t1, this.sY);
+        _m[9] = java.lang.Math.fma(this.rY, this.rZ, _t6) * _t1;
+        _m[13] = 0.0f;
+    }
+
+    /** Private per-column body of {@code toMatrix}, stored into {@code _m}; reached only through it. */
+    private void toMatrix_s0_c2_fma(float _t5, float _t2, float _t6, float[] _m) {
+        _m[2] = java.lang.Math.fma(this.rX, this.rZ, _t5) * _t2;
+        _m[6] = java.lang.Math.fma(this.rY, this.rZ, -_t6) * _t2;
+        _m[10] = java.lang.Math.fma(-java.lang.Math.fma(this.rX, this.rX, this.rY * this.rY), _t2, this.sZ);
+        _m[14] = 0.0f;
+    }
+
+    /** Private per-column body of {@code toMatrix}, stored into {@code _m}; reached only through it. */
+    private void toMatrix_s0_c2_mulAdd(float _t5, float _t2, float _t6, float[] _m) {
+        _m[2] = (this.rX * this.rZ + _t5) * _t2;
+        _m[6] = (this.rY * this.rZ - _t6) * _t2;
+        _m[10] = this.sZ - (this.rX * this.rX + this.rY * this.rY) * _t2;
+        _m[14] = 0.0f;
+    }
+
+    /**
+     * Compute the matrix representation of this transform.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the resulting matrix
+     */
+    public Float4x4 toMatrix() {
+        if (!org.joml2.internal.FmaSwitch.ON) return toMatrix_mulAdd();
+        float _t3 = this.rZ * this.rZ;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = this.rX * this.rW;
+        float[] _m = new float[16];
+        toMatrix_s0_c0_fma(_t3, this.sX + this.sX, _t4, _t5, _m);
+        toMatrix_s0_c1_fma(_t4, this.sY + this.sY, _t3, _t6, _m);
+        toMatrix_s0_c2_fma(_t5, this.sZ + this.sZ, _t6, _m);
+        _m[3] = this.tX;
+        _m[7] = this.tY;
+        _m[11] = this.tZ;
+        _m[15] = 1.0f;
+        return new Float4x4(_m[0], _m[1], _m[2], _m[3], _m[4], _m[5], _m[6], _m[7], _m[8], _m[9], _m[10], _m[11], _m[12], _m[13], _m[14], _m[15], Joml.BIT_AFFINE);
+    }
+
+    /** {@code toMatrix} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float4x4 toMatrix_mulAdd() {
+        float _t3 = this.rZ * this.rZ;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = this.rX * this.rW;
+        float[] _m = new float[16];
+        toMatrix_s0_c0_mulAdd(_t3, this.sX + this.sX, _t4, _t5, _m);
+        {
+            float _t1 = this.sY + this.sY;
+            _m[1] = (this.rX * this.rY - _t4) * _t1;
+            _m[5] = this.sY - (this.rX * this.rX + _t3) * _t1;
+            _m[9] = (this.rY * this.rZ + _t6) * _t1;
+            _m[13] = 0.0f;
+        }
+        toMatrix_s0_c2_mulAdd(_t5, this.sZ + this.sZ, _t6, _m);
+        _m[3] = this.tX;
+        _m[7] = this.tY;
+        _m[11] = this.tZ;
+        _m[15] = 1.0f;
+        return new Float4x4(_m[0], _m[1], _m[2], _m[3], _m[4], _m[5], _m[6], _m[7], _m[8], _m[9], _m[10], _m[11], _m[12], _m[13], _m[14], _m[15], Joml.BIT_AFFINE);
+    }
+
+    /**
+     * Compute the 3x3 linear block ({@code R * S}) of this transform (the translation is dropped).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the resulting matrix
+     */
+    public Float3x3 toMatrix3x3() {
+        if (!org.joml2.internal.FmaSwitch.ON) return toMatrix3x3_mulAdd();
+        float _t0 = this.sX + this.sX;
+        float _t1 = this.sY + this.sY;
+        float _t2 = this.sZ + this.sZ;
+        float _t3 = this.rZ * this.rZ;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = this.rX * this.rW;
+        return new Float3x3(java.lang.Math.fma(-java.lang.Math.fma(this.rY, this.rY, _t3), _t0, this.sX), java.lang.Math.fma(this.rX, this.rY, -_t4) * _t1, java.lang.Math.fma(this.rX, this.rZ, _t5) * _t2, java.lang.Math.fma(this.rX, this.rY, _t4) * _t0, java.lang.Math.fma(-java.lang.Math.fma(this.rX, this.rX, _t3), _t1, this.sY), java.lang.Math.fma(this.rY, this.rZ, -_t6) * _t2, java.lang.Math.fma(this.rX, this.rZ, -_t5) * _t0, java.lang.Math.fma(this.rY, this.rZ, _t6) * _t1, java.lang.Math.fma(-java.lang.Math.fma(this.rX, this.rX, this.rY * this.rY), _t2, this.sZ), 0);
+    }
+
+    /** {@code toMatrix3x3} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3x3 toMatrix3x3_mulAdd() {
+        float _t0 = this.sX + this.sX;
+        float _t1 = this.sY + this.sY;
+        float _t2 = this.sZ + this.sZ;
+        float _t3 = this.rZ * this.rZ;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = this.rX * this.rW;
+        return new Float3x3(this.sX - (this.rY * this.rY + _t3) * _t0, (this.rX * this.rY - _t4) * _t1, (this.rX * this.rZ + _t5) * _t2, (this.rX * this.rY + _t4) * _t0, this.sY - (this.rX * this.rX + _t3) * _t1, (this.rY * this.rZ - _t6) * _t2, (this.rX * this.rZ - _t5) * _t0, (this.rY * this.rZ + _t6) * _t1, this.sZ - (this.rX * this.rX + this.rY * this.rY) * _t2, 0);
+    }
+
+    /**
+     * Compute the 3x4 matrix representation of this transform (the omitted last row is implicitly
+     * {@code 0, 0, 0, 1}).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the resulting matrix
+     */
+    public Float3x4 toMatrix3x4() {
+        if (!org.joml2.internal.FmaSwitch.ON) return toMatrix3x4_mulAdd();
+        float _t0 = this.sX + this.sX;
+        float _t1 = this.sY + this.sY;
+        float _t2 = this.sZ + this.sZ;
+        float _t3 = this.rZ * this.rZ;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = this.rX * this.rW;
+        return new Float3x4(java.lang.Math.fma(-java.lang.Math.fma(this.rY, this.rY, _t3), _t0, this.sX), java.lang.Math.fma(this.rX, this.rY, -_t4) * _t1, java.lang.Math.fma(this.rX, this.rZ, _t5) * _t2, this.tX, java.lang.Math.fma(this.rX, this.rY, _t4) * _t0, java.lang.Math.fma(-java.lang.Math.fma(this.rX, this.rX, _t3), _t1, this.sY), java.lang.Math.fma(this.rY, this.rZ, -_t6) * _t2, this.tY, java.lang.Math.fma(this.rX, this.rZ, -_t5) * _t0, java.lang.Math.fma(this.rY, this.rZ, _t6) * _t1, java.lang.Math.fma(-java.lang.Math.fma(this.rX, this.rX, this.rY * this.rY), _t2, this.sZ), this.tZ, Joml.BIT_AFFINE);
+    }
+
+    /** {@code toMatrix3x4} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3x4 toMatrix3x4_mulAdd() {
+        float _t0 = this.sX + this.sX;
+        float _t1 = this.sY + this.sY;
+        float _t2 = this.sZ + this.sZ;
+        float _t3 = this.rZ * this.rZ;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = this.rX * this.rW;
+        return new Float3x4(this.sX - (this.rY * this.rY + _t3) * _t0, (this.rX * this.rY - _t4) * _t1, (this.rX * this.rZ + _t5) * _t2, this.tX, (this.rX * this.rY + _t4) * _t0, this.sY - (this.rX * this.rX + _t3) * _t1, (this.rY * this.rZ - _t6) * _t2, this.tY, (this.rX * this.rZ - _t5) * _t0, (this.rY * this.rZ + _t6) * _t1, this.sZ - (this.rX * this.rX + this.rY * this.rY) * _t2, this.tZ, Joml.BIT_AFFINE);
+    }
+
+    /**
+     * Narrow this transform to a rigid transform (translation and rotation; the scale is dropped).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @return the resulting rigid transform
+     */
+    public FloatRigid toRigid() {
+        return new FloatRigid(this.tX, this.tY, this.tZ, this.rX, this.rY, this.rZ, this.rW);
+    }
+
+    /**
+     * Convert this transform to {@code double} precision, returning the result as a new instance.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @return a new {@code DoubleTransform} holding the result
+     */
+    public DoubleTransform toDouble() {
+        return new DoubleTransform(this.tX, this.tY, this.tZ, this.rX, this.rY, this.rZ, this.rW, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Create an identity transform.
+     * <p>
+     * Valid input: no input required.
+     *
+     * @return the resulting transform
+     */
+    public static FloatTransform makeIdentity() {
+        return new FloatTransform(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rotation by {@code rotation}.
+     * <p>
+     * Valid input: {@code rotation} must have unit length.
+     *
+     * @param rotation the rotation
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotation(FloatQuat rotation) {
+        float rotationX = rotation.x();
+        float rotationY = rotation.y();
+        float rotationZ = rotation.z();
+        float rotationW = rotation.w();
+        return new FloatTransform(0.0f, 0.0f, 0.0f, rotationX, rotationY, rotationZ, rotationW, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rotation by ({@code rotationX}, {@code rotationY}, {@code rotationZ},
+     * {@code rotationW}).
+     * <p>
+     * Valid input: {@code (rotationX, rotationY, rotationZ, rotationW)} must have unit length.
+     *
+     * @param rotationX the {@code x} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationY the {@code y} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationZ the {@code z} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationW the {@code w} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotation(float rotationX, float rotationY, float rotationZ, float rotationW) {
+        return new FloatTransform(0.0f, 0.0f, 0.0f, rotationX, rotationY, rotationZ, rotationW, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a translation by {@code translation}.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param translation the translation
+     * @return the resulting transform
+     */
+    public static FloatTransform makeTranslation(Float3 translation) {
+        float translationX = translation.x();
+        float translationY = translation.y();
+        float translationZ = translation.z();
+        return new FloatTransform(translationX, translationY, translationZ, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a translation by ({@code translationX}, {@code translationY}, {@code translationZ}).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param translationX the {@code x} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationY the {@code y} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationZ the {@code z} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeTranslation(float translationX, float translationY, float translationZ) {
+        return new FloatTransform(translationX, translationY, translationZ, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Interpolate between this transform and {@code other} using the interpolation factor
+     * {@code t}, interpolating translation and scale linearly and the rotation via shortest-arc
+     * slerp.
+     * <p>
+     * The interpolation starts at this transform (interpolation factor {@code 0}) and ends at
+     * {@code other} (interpolation factor {@code 1}). Each linearly interpolated component is
+     * {@code this + (other - this) * t}, as in JOML and glMatrix: monotone in {@code t} and exact
+     * at {@code 0}, but at {@code 1} exact only up to the rounding of {@code other - this}, which
+     * shows when this component is much larger in magnitude than the other one (1e8 towards 1 ends
+     * at 0).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; the rotation of
+     * {@code other} must have unit length; {@code t} must lie in {@code [0, 1]}.
+     *
+     * @param other the transform to interpolate towards
+     * @param t the interpolation factor, typically within {@code [0, 1]}
+     * @return the resulting transform
+     */
+    public FloatTransform lerp(FloatTransform other, float t) {
+        float otherTX = other.tX;
+        float otherTY = other.tY;
+        float otherTZ = other.tZ;
+        float otherRX = other.rX;
+        float otherRY = other.rY;
+        float otherRZ = other.rZ;
+        float otherRW = other.rW;
+        float otherSX = other.sX;
+        float otherSY = other.sY;
+        float otherSZ = other.sZ;
+        if (!org.joml2.internal.FmaSwitch.ON) return lerp_mulAdd(otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ, t);
+        float _t3 = java.lang.Math.fma(otherRW, this.rW, java.lang.Math.fma(otherRZ, this.rZ, java.lang.Math.fma(otherRX, this.rX, otherRY * this.rY)));
+        float _t5 = Math.min(1.0f, java.lang.Math.abs(_t3));
+        float _t7 = t * Math.acos(_t5);
+        float _t13 = _t5 < 1.0f ? Math.sinWithCos(_t7) / (float) java.lang.Math.sqrt(java.lang.Math.fma(-_t5, _t5, 1.0f)) : t;
+        float _t14 = java.lang.Math.fma(-_t5, _t13, Math.cosWithSin(_t7));
+        float _t19 = _t3 < 0.0f ? -_t13 : _t13;
+        return lerp_s7d7bed2d_tail_fma(otherRZ, _t19, _t14, otherRY, java.lang.Math.fma(otherRW, _t19, this.rW * _t14), java.lang.Math.fma(otherRX, _t19, this.rX * _t14), t, otherTX, otherTY, otherTZ, otherSX, otherSY, otherSZ);
+    }
+
+    /** Private tail of {@code lerp}; reached only through it. */
+    private FloatTransform lerp_s7d7bed2d_tail_fma(float otherRZ, float _t19, float _t14, float otherRY, float _t21, float _t20, float t, float otherTX, float otherTY, float otherTZ, float otherSX, float otherSY, float otherSZ) {
+        float _t22 = java.lang.Math.fma(otherRZ, _t19, this.rZ * _t14);
+        float _t23 = java.lang.Math.fma(otherRY, _t19, this.rY * _t14);
+        float _t28 = 1.0f / (float) java.lang.Math.sqrt(java.lang.Math.fma(_t21, _t21, java.lang.Math.fma(_t22, _t22, java.lang.Math.fma(_t20, _t20, _t23 * _t23))));
+        return new FloatTransform(java.lang.Math.fma(t, otherTX - this.tX, this.tX), java.lang.Math.fma(t, otherTY - this.tY, this.tY), java.lang.Math.fma(t, otherTZ - this.tZ, this.tZ), _t20 * _t28, _t23 * _t28, _t22 * _t28, _t21 * _t28, java.lang.Math.fma(t, otherSX - this.sX, this.sX), java.lang.Math.fma(t, otherSY - this.sY, this.sY), java.lang.Math.fma(t, otherSZ - this.sZ, this.sZ));
+    }
+
+    /** Private tail of {@code lerp}; reached only through it. */
+    private FloatTransform lerp_s7d7bed2d_tail_mulAdd(float otherRZ, float _t19, float _t14, float otherRY, float _t21, float _t20, float t, float otherTX, float otherTY, float otherTZ, float otherSX, float otherSY, float otherSZ) {
+        float _t22 = otherRZ * _t19 + this.rZ * _t14;
+        float _t23 = otherRY * _t19 + this.rY * _t14;
+        float _t28 = 1.0f / (float) java.lang.Math.sqrt(_t21 * _t21 + (_t22 * _t22 + (_t20 * _t20 + _t23 * _t23)));
+        return new FloatTransform(t * (otherTX - this.tX) + this.tX, t * (otherTY - this.tY) + this.tY, t * (otherTZ - this.tZ) + this.tZ, _t20 * _t28, _t23 * _t28, _t22 * _t28, _t21 * _t28, t * (otherSX - this.sX) + this.sX, t * (otherSY - this.sY) + this.sY, t * (otherSZ - this.sZ) + this.sZ);
+    }
+
+    /**
+     * Interpolate between this transform and ({@code otherTX}, {@code otherTY}, {@code otherTZ},
+     * {@code otherRX}, {@code otherRY}, {@code otherRZ}, {@code otherRW}, {@code otherSX},
+     * {@code otherSY}, {@code otherSZ}) using the interpolation factor {@code t}, interpolating
+     * translation and scale linearly and the rotation via shortest-arc slerp.
+     * <p>
+     * The interpolation starts at this transform (interpolation factor {@code 0}) and ends at
+     * ({@code otherTX}, {@code otherTY}, {@code otherTZ}, {@code otherRX}, {@code otherRY},
+     * {@code otherRZ}, {@code otherRW}, {@code otherSX}, {@code otherSY}, {@code otherSZ})
+     * (interpolation factor {@code 1}). Each linearly interpolated component is
+     * {@code this + (other - this) * t}, as in JOML and glMatrix: monotone in {@code t} and exact
+     * at {@code 0}, but at {@code 1} exact only up to the rounding of {@code other - this}, which
+     * shows when this component is much larger in magnitude than the other one (1e8 towards 1 ends
+     * at 0).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length;
+     * {@code (otherRX, otherRY, otherRZ, otherRW)} must have unit length; {@code t} must lie in
+     * {@code [0, 1]}.
+     *
+     * @param otherTX the {@code tX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherTY the {@code tY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherTZ the {@code tZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRX the {@code rX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRY the {@code rY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRZ the {@code rZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRW the {@code rW} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSX the {@code sX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSY the {@code sY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSZ the {@code sZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param t the interpolation factor, typically within {@code [0, 1]}
+     * @return the resulting transform
+     */
+    public FloatTransform lerp(float otherTX, float otherTY, float otherTZ, float otherRX, float otherRY, float otherRZ, float otherRW, float otherSX, float otherSY, float otherSZ, float t) {
+        if (!org.joml2.internal.FmaSwitch.ON) return lerp_mulAdd(otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ, t);
+        float _t3 = java.lang.Math.fma(otherRW, this.rW, java.lang.Math.fma(otherRZ, this.rZ, java.lang.Math.fma(otherRX, this.rX, otherRY * this.rY)));
+        float _t5 = Math.min(1.0f, java.lang.Math.abs(_t3));
+        float _t7 = t * Math.acos(_t5);
+        float _t13 = _t5 < 1.0f ? Math.sinWithCos(_t7) / (float) java.lang.Math.sqrt(java.lang.Math.fma(-_t5, _t5, 1.0f)) : t;
+        float _t14 = java.lang.Math.fma(-_t5, _t13, Math.cosWithSin(_t7));
+        float _t19 = _t3 < 0.0f ? -_t13 : _t13;
+        return lerp_s7d7bed2d_tail_fma(otherRZ, _t19, _t14, otherRY, java.lang.Math.fma(otherRW, _t19, this.rW * _t14), java.lang.Math.fma(otherRX, _t19, this.rX * _t14), t, otherTX, otherTY, otherTZ, otherSX, otherSY, otherSZ);
+    }
+
+    /** {@code lerp} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform lerp_mulAdd(float otherTX, float otherTY, float otherTZ, float otherRX, float otherRY, float otherRZ, float otherRW, float otherSX, float otherSY, float otherSZ, float t) {
+        float _t3 = otherRW * this.rW + (otherRZ * this.rZ + (otherRX * this.rX + otherRY * this.rY));
+        float _t5 = Math.min(1.0f, java.lang.Math.abs(_t3));
+        float _t7 = t * Math.acos(_t5);
+        float _t13 = _t5 < 1.0f ? Math.sinWithCos(_t7) / (float) java.lang.Math.sqrt(1.0f - _t5 * _t5) : t;
+        float _t14 = Math.cosWithSin(_t7) - _t5 * _t13;
+        float _t19 = _t3 < 0.0f ? -_t13 : _t13;
+        return lerp_s7d7bed2d_tail_mulAdd(otherRZ, _t19, _t14, otherRY, otherRW * _t19 + this.rW * _t14, otherRX * _t19 + this.rX * _t14, t, otherTX, otherTY, otherTZ, otherSX, otherSY, otherSZ);
+    }
+
+    /**
+     * Multiply this transform by {@code other}.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the other
+     * operand. In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; the rotation of
+     * {@code other} must have unit length.
+     *
+     * @param other the right operand
+     * @return the resulting transform
+     */
+    public FloatTransform mul(FloatTransform other) {
+        return mul(other.tX, other.tY, other.tZ, other.rX, other.rY, other.rZ, other.rW, other.sX, other.sY, other.sZ);
+    }
+
+    /** Private tail of {@code mul}; reached only through it. */
+    private FloatTransform mul_s7c2aaf6f_tail_fma(float otherRX, float otherRW, float otherRZ, float otherRY, float otherSX, float otherSY, float otherSZ, float _sfx0, float _sfx1, float _sfx2) {
+        float _sfx3 = java.lang.Math.fma(otherRX, this.rW, otherRW * this.rX) + java.lang.Math.fma(otherRZ, this.rY, otherRY * -this.rZ);
+        float _sfx4 = java.lang.Math.fma(otherRY, this.rW, otherRW * this.rY) + java.lang.Math.fma(otherRX, this.rZ, otherRZ * -this.rX);
+        float _sfx5 = java.lang.Math.fma(otherRZ, this.rW, otherRW * this.rZ) + java.lang.Math.fma(otherRY, this.rX, otherRX * -this.rY);
+        float _sfx6 = java.lang.Math.fma(otherRW, this.rW, otherRX * -this.rX) - java.lang.Math.fma(otherRY, this.rY, otherRZ * this.rZ);
+        float _sfx7 = otherSX * this.sX;
+        float _sfx8 = otherSY * this.sY;
+        float _sfx9 = otherSZ * this.sZ;
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /** Private tail of {@code mul}; reached only through it. */
+    private FloatTransform mul_s7c2aaf6f_tail_mulAdd(float otherRX, float otherRW, float otherRZ, float otherRY, float otherSX, float otherSY, float otherSZ, float _sfx0, float _sfx1, float _sfx2) {
+        float _sfx3 = otherRX * this.rW + otherRW * this.rX + (otherRZ * this.rY - otherRY * this.rZ);
+        float _sfx4 = otherRY * this.rW + otherRW * this.rY + (otherRX * this.rZ - otherRZ * this.rX);
+        float _sfx5 = otherRZ * this.rW + otherRW * this.rZ + (otherRY * this.rX - otherRX * this.rY);
+        float _sfx6 = otherRW * this.rW - otherRX * this.rX - (otherRY * this.rY + otherRZ * this.rZ);
+        float _sfx7 = otherSX * this.sX;
+        float _sfx8 = otherSY * this.sY;
+        float _sfx9 = otherSZ * this.sZ;
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /**
+     * Multiply this transform by ({@code otherTX}, {@code otherTY}, {@code otherTZ},
+     * {@code otherRX}, {@code otherRY}, {@code otherRZ}, {@code otherRW}, {@code otherSX},
+     * {@code otherSY}, {@code otherSZ}).
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the other
+     * operand. In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length;
+     * {@code (otherRX, otherRY, otherRZ, otherRW)} must have unit length.
+     *
+     * @param otherTX the {@code tX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherTY the {@code tY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherTZ the {@code tZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRX the {@code rX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRY the {@code rY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRZ the {@code rZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRW the {@code rW} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSX the {@code sX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSY the {@code sY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSZ the {@code sZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @return the resulting transform
+     */
+    public FloatTransform mul(float otherTX, float otherTY, float otherTZ, float otherRX, float otherRY, float otherRZ, float otherRW, float otherSX, float otherSY, float otherSZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return mul_mulAdd(otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ);
+        float _t0 = otherTY * this.sY;
+        float _t1 = otherTX * this.sX;
+        float _t2 = otherTZ * this.sZ;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rY * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rZ, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rY, _t2, -(this.rZ * _t0));
+        float _sfx0 = java.lang.Math.fma(this.rY, _t12, java.lang.Math.fma(-this.rZ, _t13, java.lang.Math.fma(this.rW, _t14, java.lang.Math.fma(otherTX, this.sX, this.tX))));
+        float _sfx1 = java.lang.Math.fma(this.rZ, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, java.lang.Math.fma(otherTY, this.sY, this.tY))));
+        float _sfx2 = java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rY, _t14, java.lang.Math.fma(this.rW, _t12, java.lang.Math.fma(otherTZ, this.sZ, this.tZ))));
+        return mul_s7c2aaf6f_tail_fma(otherRX, otherRW, otherRZ, otherRY, otherSX, otherSY, otherSZ, _sfx0, _sfx1, _sfx2);
+    }
+
+    /** {@code mul} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform mul_mulAdd(float otherTX, float otherTY, float otherTZ, float otherRX, float otherRY, float otherRZ, float otherRW, float otherSX, float otherSY, float otherSZ) {
+        float _t0 = otherTY * this.sY;
+        float _t1 = otherTX * this.sX;
+        float _t2 = otherTZ * this.sZ;
+        float _t12 = 2.0f * (this.rX * _t0 - this.rY * _t1);
+        float _t13 = 2.0f * (this.rZ * _t1 - this.rX * _t2);
+        float _t14 = 2.0f * (this.rY * _t2 - this.rZ * _t0);
+        float _sfx0 = this.rY * _t12 + (this.rW * _t14 + (otherTX * this.sX + this.tX) - this.rZ * _t13);
+        float _sfx1 = this.rZ * _t14 + (this.rW * _t13 + (otherTY * this.sY + this.tY) - this.rX * _t12);
+        float _sfx2 = this.rX * _t13 + (this.rW * _t12 + (otherTZ * this.sZ + this.tZ) - this.rY * _t14);
+        return mul_s7c2aaf6f_tail_mulAdd(otherRX, otherRW, otherRZ, otherRY, otherSX, otherSY, otherSZ, _sfx0, _sfx1, _sfx2);
+    }
+
+    /**
+     * Multiply this transform on the left by {@code other}.
+     * <p>
+     * The result is {@code R * M}, where {@code M} is this transform and {@code R} is the other
+     * operand. In {@code R * M * v}, {@code R} acts last.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; the rotation of
+     * {@code other} must have unit length.
+     *
+     * @param other the left operand
+     * @return the resulting transform
+     */
+    public FloatTransform preMul(FloatTransform other) {
+        float otherTX = other.tX;
+        float otherTY = other.tY;
+        float otherTZ = other.tZ;
+        float otherRX = other.rX;
+        float otherRY = other.rY;
+        float otherRZ = other.rZ;
+        float otherRW = other.rW;
+        float otherSX = other.sX;
+        float otherSY = other.sY;
+        float otherSZ = other.sZ;
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = otherSY * this.tY;
+            float _t1 = otherSX * this.tX;
+            float _t2 = otherSZ * this.tZ;
+            return preMul_s7c2aaf6f_tail_fma(otherRY, _t2, otherRZ, _t0, 2.0f * java.lang.Math.fma(otherRX, _t0, -(otherRY * _t1)), 2.0f * java.lang.Math.fma(otherRZ, _t1, -(otherRX * _t2)), otherRW, otherSX, otherTX, otherRX, otherSY, otherTY, otherSZ, otherTZ);
+        } else {
+            float _t0 = otherSY * this.tY;
+            float _t1 = otherSX * this.tX;
+            float _t2 = otherSZ * this.tZ;
+            return preMul_s7c2aaf6f_tail_mulAdd(otherRY, _t2, otherRZ, _t0, 2.0f * (otherRX * _t0 - otherRY * _t1), 2.0f * (otherRZ * _t1 - otherRX * _t2), otherRW, otherSX, otherTX, otherRX, otherSY, otherTY, otherSZ, otherTZ);
+        }
+    }
+
+    /** Private tail of {@code preMul}; reached only through it. */
+    private FloatTransform preMul_s7c2aaf6f_tail_fma(float otherRY, float _t2, float otherRZ, float _t0, float _t12, float _t13, float otherRW, float otherSX, float otherTX, float otherRX, float otherSY, float otherTY, float otherSZ, float otherTZ) {
+        float _t14 = 2.0f * java.lang.Math.fma(otherRY, _t2, -(otherRZ * _t0));
+        return new FloatTransform(java.lang.Math.fma(otherRY, _t12, java.lang.Math.fma(-otherRZ, _t13, java.lang.Math.fma(otherRW, _t14, java.lang.Math.fma(otherSX, this.tX, otherTX)))), java.lang.Math.fma(otherRZ, _t14, java.lang.Math.fma(-otherRX, _t12, java.lang.Math.fma(otherRW, _t13, java.lang.Math.fma(otherSY, this.tY, otherTY)))), java.lang.Math.fma(otherRX, _t13, java.lang.Math.fma(-otherRY, _t14, java.lang.Math.fma(otherRW, _t12, java.lang.Math.fma(otherSZ, this.tZ, otherTZ)))), java.lang.Math.fma(otherRX, this.rW, otherRW * this.rX) + java.lang.Math.fma(otherRY, this.rZ, -otherRZ * this.rY), java.lang.Math.fma(otherRY, this.rW, otherRW * this.rY) + java.lang.Math.fma(otherRZ, this.rX, -otherRX * this.rZ), java.lang.Math.fma(otherRZ, this.rW, otherRW * this.rZ) + java.lang.Math.fma(otherRX, this.rY, -otherRY * this.rX), java.lang.Math.fma(otherRW, this.rW, -otherRX * this.rX) - java.lang.Math.fma(otherRY, this.rY, otherRZ * this.rZ), otherSX * this.sX, otherSY * this.sY, otherSZ * this.sZ);
+    }
+
+    /** Private tail of {@code preMul}; reached only through it. */
+    private FloatTransform preMul_s7c2aaf6f_tail_mulAdd(float otherRY, float _t2, float otherRZ, float _t0, float _t12, float _t13, float otherRW, float otherSX, float otherTX, float otherRX, float otherSY, float otherTY, float otherSZ, float otherTZ) {
+        float _t14 = 2.0f * (otherRY * _t2 - otherRZ * _t0);
+        return new FloatTransform(otherRY * _t12 + (otherRW * _t14 + (otherSX * this.tX + otherTX) - otherRZ * _t13), otherRZ * _t14 + (otherRW * _t13 + (otherSY * this.tY + otherTY) - otherRX * _t12), otherRX * _t13 + (otherRW * _t12 + (otherSZ * this.tZ + otherTZ) - otherRY * _t14), otherRX * this.rW + otherRW * this.rX + (otherRY * this.rZ - otherRZ * this.rY), otherRY * this.rW + otherRW * this.rY + (otherRZ * this.rX - otherRX * this.rZ), otherRZ * this.rW + otherRW * this.rZ + (otherRX * this.rY - otherRY * this.rX), otherRW * this.rW - otherRX * this.rX - (otherRY * this.rY + otherRZ * this.rZ), otherSX * this.sX, otherSY * this.sY, otherSZ * this.sZ);
+    }
+
+    /**
+     * Multiply this transform on the left by ({@code otherTX}, {@code otherTY}, {@code otherTZ},
+     * {@code otherRX}, {@code otherRY}, {@code otherRZ}, {@code otherRW}, {@code otherSX},
+     * {@code otherSY}, {@code otherSZ}).
+     * <p>
+     * The result is {@code R * M}, where {@code M} is this transform and {@code R} is the other
+     * operand. In {@code R * M * v}, {@code R} acts last.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the rotation of this transform must have unit length;
+     * {@code (otherRX, otherRY, otherRZ, otherRW)} must have unit length.
+     *
+     * @param otherTX the {@code tX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherTY the {@code tY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherTZ the {@code tZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRX the {@code rX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRY the {@code rY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRZ the {@code rZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRW the {@code rW} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSX the {@code sX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSY the {@code sY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSZ the {@code sZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @return the resulting transform
+     */
+    public FloatTransform preMul(float otherTX, float otherTY, float otherTZ, float otherRX, float otherRY, float otherRZ, float otherRW, float otherSX, float otherSY, float otherSZ) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = otherSY * this.tY;
+            float _t1 = otherSX * this.tX;
+            float _t2 = otherSZ * this.tZ;
+            return preMul_s7c2aaf6f_tail_fma(otherRY, _t2, otherRZ, _t0, 2.0f * java.lang.Math.fma(otherRX, _t0, -(otherRY * _t1)), 2.0f * java.lang.Math.fma(otherRZ, _t1, -(otherRX * _t2)), otherRW, otherSX, otherTX, otherRX, otherSY, otherTY, otherSZ, otherTZ);
+        } else {
+            float _t0 = otherSY * this.tY;
+            float _t1 = otherSX * this.tX;
+            float _t2 = otherSZ * this.tZ;
+            return preMul_s7c2aaf6f_tail_mulAdd(otherRY, _t2, otherRZ, _t0, 2.0f * (otherRX * _t0 - otherRY * _t1), 2.0f * (otherRZ * _t1 - otherRX * _t2), otherRW, otherSX, otherTX, otherRX, otherSY, otherTY, otherSZ, otherTZ);
+        }
+    }
+
+    /**
+     * Find the translation-rotation-scale transformation {@code D} that satisfies
+     * {@code this * D = other}.
+     * <p>
+     * The product of this transform and the result is the operand for every non-zero scale of this
+     * transform. A transform carries no shear, so under a non-uniform scale that product is not the
+     * composition of the two (applying the result to a point and then this transform is the same as
+     * applying the operand only for a uniform scale), and the result is not
+     * {@code this.invert().mul(...)} of the operand: the product is not associative there.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @param other the target transform, reached by composing this transform with the result
+     * @return the resulting transform
+     */
+    public FloatTransform difference(FloatTransform other) {
+        return difference(other.tX, other.tY, other.tZ, other.rX, other.rY, other.rZ, other.rW, other.sX, other.sY, other.sZ);
+    }
+
+    /** Private tail of {@code difference}; reached only through it. */
+    private FloatTransform difference_s7c2aaf6f_tail_fma(float _t14, float _t12, float _t13, float _t0, float _rcp2, float otherRX, float otherRW, float otherRY, float otherRZ, float otherSX, float _rcp0, float otherSY, float _rcp1, float otherSZ, float _sfx0, float _sfx1) {
+        float _sfx2 = java.lang.Math.fma(this.rY, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, _t0))) * _rcp2;
+        float _sfx3 = java.lang.Math.fma(otherRX, this.rW, otherRW * -this.rX) + java.lang.Math.fma(otherRY, this.rZ, otherRZ * -this.rY);
+        float _sfx4 = java.lang.Math.fma(otherRY, this.rW, otherRW * -this.rY) + java.lang.Math.fma(otherRZ, this.rX, otherRX * -this.rZ);
+        float _sfx5 = java.lang.Math.fma(otherRX, this.rY, otherRY * -this.rX) + java.lang.Math.fma(otherRZ, this.rW, otherRW * -this.rZ);
+        float _sfx6 = java.lang.Math.fma(otherRX, this.rX, otherRW * this.rW) - java.lang.Math.fma(otherRZ, -this.rZ, otherRY * -this.rY);
+        float _sfx7 = otherSX * _rcp0;
+        float _sfx8 = otherSY * _rcp1;
+        float _sfx9 = otherSZ * _rcp2;
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /** Private tail of {@code difference}; reached only through it. */
+    private FloatTransform difference_s7c2aaf6f_tail_mulAdd(float _t14, float _t12, float _t13, float _t0, float _rcp2, float otherRX, float otherRW, float otherRY, float otherRZ, float otherSX, float _rcp0, float otherSY, float _rcp1, float otherSZ, float _sfx0, float _sfx1) {
+        float _sfx2 = (this.rY * _t14 + (this.rW * _t13 + _t0 - this.rX * _t12)) * _rcp2;
+        float _sfx3 = otherRX * this.rW - otherRW * this.rX + (otherRY * this.rZ - otherRZ * this.rY);
+        float _sfx4 = otherRY * this.rW - otherRW * this.rY + (otherRZ * this.rX - otherRX * this.rZ);
+        float _sfx5 = otherRX * this.rY - otherRY * this.rX + (otherRZ * this.rW - otherRW * this.rZ);
+        float _sfx6 = otherRX * this.rX + otherRW * this.rW - (otherRZ * -this.rZ - otherRY * this.rY);
+        float _sfx7 = otherSX * _rcp0;
+        float _sfx8 = otherSY * _rcp1;
+        float _sfx9 = otherSZ * _rcp2;
+        return new FloatTransform(_sfx0, _sfx1, _sfx2, _sfx3, _sfx4, _sfx5, _sfx6, _sfx7, _sfx8, _sfx9);
+    }
+
+    /**
+     * Find the translation-rotation-scale transformation {@code D} that satisfies
+     * {@code this * D = (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}.
+     * <p>
+     * The product of this transform and the result is the operand for every non-zero scale of this
+     * transform. A transform carries no shear, so under a non-uniform scale that product is not the
+     * composition of the two (applying the result to a point and then this transform is the same as
+     * applying the operand only for a uniform scale), and the result is not
+     * {@code this.invert().mul(...)} of the operand: the product is not associative there.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @param otherTX the {@code tX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherTY the {@code tY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherTZ the {@code tZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRX the {@code rX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRY the {@code rY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRZ the {@code rZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherRW the {@code rW} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSX the {@code sX} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSY the {@code sY} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @param otherSZ the {@code sZ} component of the transform
+     *        {@code (otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ)}
+     * @return the resulting transform
+     */
+    public FloatTransform difference(float otherTX, float otherTY, float otherTZ, float otherRX, float otherRY, float otherRZ, float otherRW, float otherSX, float otherSY, float otherSZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return difference_mulAdd(otherTX, otherTY, otherTZ, otherRX, otherRY, otherRZ, otherRW, otherSX, otherSY, otherSZ);
+        float _rcp0 = 1.0f / this.sX;
+        float _rcp1 = 1.0f / this.sY;
+        float _rcp2 = 1.0f / this.sZ;
+        float _t0 = otherTZ - this.tZ;
+        float _t1 = otherTX - this.tX;
+        float _t2 = otherTY - this.tY;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rZ * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rY, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rZ, _t2, -(this.rY * _t0));
+        float _sfx0 = java.lang.Math.fma(this.rZ, _t12, java.lang.Math.fma(-this.rY, _t13, java.lang.Math.fma(this.rW, _t14, _t1))) * _rcp0;
+        float _sfx1 = java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rZ, _t14, java.lang.Math.fma(this.rW, _t12, _t2))) * _rcp1;
+        return difference_s7c2aaf6f_tail_fma(_t14, _t12, _t13, _t0, _rcp2, otherRX, otherRW, otherRY, otherRZ, otherSX, _rcp0, otherSY, _rcp1, otherSZ, _sfx0, _sfx1);
+    }
+
+    /** {@code difference} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform difference_mulAdd(float otherTX, float otherTY, float otherTZ, float otherRX, float otherRY, float otherRZ, float otherRW, float otherSX, float otherSY, float otherSZ) {
+        float _rcp0 = 1.0f / this.sX;
+        float _rcp1 = 1.0f / this.sY;
+        float _rcp2 = 1.0f / this.sZ;
+        float _t0 = otherTZ - this.tZ;
+        float _t1 = otherTX - this.tX;
+        float _t2 = otherTY - this.tY;
+        float _t12 = 2.0f * (this.rX * _t0 - this.rZ * _t1);
+        float _t13 = 2.0f * (this.rY * _t1 - this.rX * _t2);
+        float _t14 = 2.0f * (this.rZ * _t2 - this.rY * _t0);
+        float _sfx0 = (this.rZ * _t12 + (this.rW * _t14 + _t1 - this.rY * _t13)) * _rcp0;
+        float _sfx1 = (this.rX * _t13 + (this.rW * _t12 + _t2 - this.rZ * _t14)) * _rcp1;
+        return difference_s7c2aaf6f_tail_mulAdd(_t14, _t12, _t13, _t0, _rcp2, otherRX, otherRW, otherRY, otherRZ, otherSX, _rcp0, otherSY, _rcp1, otherSZ, _sfx0, _sfx1);
+    }
+
+    /**
+     * Invert this transform within its shear-free translation-rotation-scale form
+     * ({@code inverse.mul(this)} is the identity).
+     * <p>
+     * The result is the exact pointwise inverse only for a rigid or uniformly scaled transform:
+     * under non-uniform scale, undoing {@code transformPosition} needs a shear that this type
+     * cannot hold, so {@code this.mul(inverse)} is not the identity and the inverse does not map
+     * transformed points back. {@code transformPositionInverse} and {@code transformVectorInverse}
+     * do that exactly for any scale. A zero scale component has no inverse: the corresponding
+     * inverse scale is infinite (with the sign of the zero) and the inverse translation is not
+     * finite.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @return the resulting transform
+     */
+    public FloatTransform invert() {
+        if (!org.joml2.internal.FmaSwitch.ON) return invert_mulAdd();
+        float _rcp0 = 1.0f / this.sX;
+        float _sp0 = this.tX * _rcp0;
+        float _rcp1 = 1.0f / this.sZ;
+        float _sp1 = this.tZ * _rcp1;
+        float _rcp2 = 1.0f / this.sY;
+        float _sp2 = this.tY * _rcp2;
+        float _t0 = -this.rY;
+        float _t1 = -this.rZ;
+        float _t2 = -this.rX;
+        float _t18 = 2.0f * java.lang.Math.fma(_sp0, this.rZ, -(_sp1 * this.rX));
+        float _t19 = 2.0f * java.lang.Math.fma(_sp2, this.rX, -(_sp0 * this.rY));
+        float _t20 = 2.0f * java.lang.Math.fma(_sp1, this.rY, -(_sp2 * this.rZ));
+        return new FloatTransform(java.lang.Math.fma(this.rZ, _t18, java.lang.Math.fma(_t0, _t19, java.lang.Math.fma(this.rW, _t20, -_sp0))), java.lang.Math.fma(this.rX, _t19, java.lang.Math.fma(_t1, _t20, java.lang.Math.fma(this.rW, _t18, -_sp2))), java.lang.Math.fma(this.rY, _t20, java.lang.Math.fma(_t2, _t18, java.lang.Math.fma(this.rW, _t19, -_sp1))), _t2, _t0, _t1, this.rW, _rcp0, _rcp2, _rcp1);
+    }
+
+    /** {@code invert} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform invert_mulAdd() {
+        float _rcp0 = 1.0f / this.sX;
+        float _sp0 = this.tX * _rcp0;
+        float _rcp1 = 1.0f / this.sZ;
+        float _sp1 = this.tZ * _rcp1;
+        float _rcp2 = 1.0f / this.sY;
+        float _sp2 = this.tY * _rcp2;
+        float _t0 = -this.rY;
+        float _t1 = -this.rZ;
+        float _t2 = -this.rX;
+        float _t18 = 2.0f * (_sp0 * this.rZ - _sp1 * this.rX);
+        float _t19 = 2.0f * (_sp2 * this.rX - _sp0 * this.rY);
+        float _t20 = 2.0f * (_sp1 * this.rY - _sp2 * this.rZ);
+        return new FloatTransform(this.rZ * _t18 + (_t0 * _t19 + (this.rW * _t20 - _sp0)), this.rX * _t19 + (_t1 * _t20 + (this.rW * _t18 - _sp2)), this.rY * _t20 + (_t2 * _t18 + (this.rW * _t19 - _sp1)), _t2, _t0, _t1, this.rW, _rcp0, _rcp2, _rcp1);
+    }
+
+    /**
+     * Normalize this transform so that its rotation part has unit length, leaving its translation
+     * and scale unchanged (a zero-length rotation yields the zero quaternion).
+     * <p>
+     * Valid input: nonzero magnitudes must lie between {@code 1e-19} and {@code 5e18}.
+     *
+     * @return the resulting transform
+     */
+    public FloatTransform normalize() {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t3 = java.lang.Math.fma(this.rW, this.rW, java.lang.Math.fma(this.rZ, this.rZ, java.lang.Math.fma(this.rX, this.rX, this.rY * this.rY)));
+            float _t5 = _t3 != 0.0f ? 1.0f / (float) java.lang.Math.sqrt(_t3) : 0.0f;
+            return new FloatTransform(this.tX, this.tY, this.tZ, this.rX * _t5, this.rY * _t5, this.rZ * _t5, this.rW * _t5, this.sX, this.sY, this.sZ);
+        } else {
+            float _t3 = this.rW * this.rW + (this.rZ * this.rZ + (this.rX * this.rX + this.rY * this.rY));
+            float _t5 = _t3 != 0.0f ? 1.0f / (float) java.lang.Math.sqrt(_t3) : 0.0f;
+            return new FloatTransform(this.tX, this.tY, this.tZ, this.rX * _t5, this.rY * _t5, this.rZ * _t5, this.rW * _t5, this.sX, this.sY, this.sZ);
+        }
+    }
+
+    /**
+     * Normalize this transform so that its rotation part has unit length, leaving its translation
+     * and scale unchanged, unless the rotation has zero length.
+     * <p>
+     * Valid input: nonzero magnitudes must lie between {@code 1e-19} and {@code 5e18}.
+     *
+     * @return the normalized transform, or an empty {@code Optional} when the rotation has zero
+     *        length
+     */
+    public java.util.Optional<FloatTransform> tryNormalize() {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _ct0 = java.lang.Math.fma(this.rW, this.rW, java.lang.Math.fma(this.rZ, this.rZ, java.lang.Math.fma(this.rX, this.rX, this.rY * this.rY)));
+            if (!(_ct0 > 0.0f)) return java.util.Optional.empty();
+            float _t5 = 1.0f / (float) java.lang.Math.sqrt(_ct0);
+            return java.util.Optional.of(new FloatTransform(this.tX, this.tY, this.tZ, this.rX * _t5, this.rY * _t5, this.rZ * _t5, this.rW * _t5, this.sX, this.sY, this.sZ));
+        } else {
+            float _ct0 = this.rW * this.rW + (this.rZ * this.rZ + (this.rX * this.rX + this.rY * this.rY));
+            if (!(_ct0 > 0.0f)) return java.util.Optional.empty();
+            float _t5 = 1.0f / (float) java.lang.Math.sqrt(_ct0);
+            return java.util.Optional.of(new FloatTransform(this.tX, this.tY, this.tZ, this.rX * _t5, this.rY * _t5, this.rZ * _t5, this.rW * _t5, this.sX, this.sY, this.sZ));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the X, Y and Z axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Rx * Ry * Rz}, so a vector is rotated about the fixed Z axis first, then Y,
+     * then X).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationXYZ(e.x(), e.y(), e.z())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesXYZ() {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesXYZ_mulAdd();
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rY * this.rW;
+        float _t6 = java.lang.Math.fma(-this.rX, this.rX, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rX, this.rW, _t4);
+        float _t8 = java.lang.Math.fma(this.rX, this.rW, -_t4);
+        float _t9 = java.lang.Math.fma(-this.rY, this.rY, _t6);
+        float _t10 = java.lang.Math.fma(-this.rZ, this.rZ, _t6);
+        float _t12 = java.lang.Math.fma(_t9, _t9, _t8 * _t8);
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(Math.atan2(_t7, _t10), Math.atan2(java.lang.Math.fma(this.rX, this.rZ, _t5), (float) java.lang.Math.sqrt(_t12)), 0.0f);
+        } else {
+            return new Float3(Math.atan2(_t8, _t9), Math.atan2(java.lang.Math.fma(this.rX, this.rZ, _t5), (float) java.lang.Math.sqrt(_t12)), Math.atan2(java.lang.Math.fma(java.lang.Math.fma(this.rX, this.rY, this.rZ * this.rW), _t9, java.lang.Math.fma(this.rX, this.rZ, -_t5) * _t8), java.lang.Math.fma(_t7, _t8, _t9 * _t10)));
+        }
+    }
+
+    /** {@code getEulerAnglesXYZ} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesXYZ_mulAdd() {
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rY * this.rW;
+        float _t6 = 0.5f - this.rX * this.rX;
+        float _t7 = this.rX * this.rW + _t4;
+        float _t8 = this.rX * this.rW - _t4;
+        float _t9 = _t6 - this.rY * this.rY;
+        float _t10 = _t6 - this.rZ * this.rZ;
+        float _t12 = _t9 * _t9 + _t8 * _t8;
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(Math.atan2(_t7, _t10), Math.atan2(this.rX * this.rZ + _t5, (float) java.lang.Math.sqrt(_t12)), 0.0f);
+        } else {
+            return new Float3(Math.atan2(_t8, _t9), Math.atan2(this.rX * this.rZ + _t5, (float) java.lang.Math.sqrt(_t12)), Math.atan2((this.rX * this.rY + this.rZ * this.rW) * _t9 + (this.rX * this.rZ - _t5) * _t8, _t7 * _t8 + _t9 * _t10));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the X, Y and Z axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Rx * Ry * Rz}, so a vector is rotated about the fixed Z axis first, then Y,
+     * then X).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationXYZ(e.x(), e.y(), e.z())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; {@code epsilon} must lie
+     * in {@code [0, 1)}.
+     *
+     * @param epsilon the gimbal-lock tolerance: the rotation counts as locked when the squared
+     *        cosine of the middle angle is at most {@code epsilon} times the sum of the squares it
+     *        is formed from (the first angle then carries the coupled rotation and the last is 0);
+     *        the overload without it uses {@code 2^-42}
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesXYZ(float epsilon) {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesXYZ_mulAdd(epsilon);
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rY * this.rW;
+        float _t6 = java.lang.Math.fma(-this.rX, this.rX, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rX, this.rW, _t4);
+        float _t8 = java.lang.Math.fma(this.rX, this.rW, -_t4);
+        float _t9 = java.lang.Math.fma(-this.rY, this.rY, _t6);
+        float _t10 = java.lang.Math.fma(-this.rZ, this.rZ, _t6);
+        float _t12 = java.lang.Math.fma(_t9, _t9, _t8 * _t8);
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(Math.atan2(_t7, _t10), Math.atan2(java.lang.Math.fma(this.rX, this.rZ, _t5), (float) java.lang.Math.sqrt(_t12)), 0.0f);
+        } else {
+            return new Float3(Math.atan2(_t8, _t9), Math.atan2(java.lang.Math.fma(this.rX, this.rZ, _t5), (float) java.lang.Math.sqrt(_t12)), Math.atan2(java.lang.Math.fma(java.lang.Math.fma(this.rX, this.rY, this.rZ * this.rW), _t9, java.lang.Math.fma(this.rX, this.rZ, -_t5) * _t8), java.lang.Math.fma(_t7, _t8, _t9 * _t10)));
+        }
+    }
+
+    /** {@code getEulerAnglesXYZ} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesXYZ_mulAdd(float epsilon) {
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rY * this.rW;
+        float _t6 = 0.5f - this.rX * this.rX;
+        float _t7 = this.rX * this.rW + _t4;
+        float _t8 = this.rX * this.rW - _t4;
+        float _t9 = _t6 - this.rY * this.rY;
+        float _t10 = _t6 - this.rZ * this.rZ;
+        float _t12 = _t9 * _t9 + _t8 * _t8;
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(Math.atan2(_t7, _t10), Math.atan2(this.rX * this.rZ + _t5, (float) java.lang.Math.sqrt(_t12)), 0.0f);
+        } else {
+            return new Float3(Math.atan2(_t8, _t9), Math.atan2(this.rX * this.rZ + _t5, (float) java.lang.Math.sqrt(_t12)), Math.atan2((this.rX * this.rY + this.rZ * this.rW) * _t9 + (this.rX * this.rZ - _t5) * _t8, _t7 * _t8 + _t9 * _t10));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the X, Z and Y axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Rx * Rz * Ry}, so a vector is rotated about the fixed Y axis first, then Z,
+     * then X).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationXZY(e.x(), e.z(), e.y())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesXZY() {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesXZY_mulAdd();
+        float _t1 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rZ * this.rW;
+        float _t6 = java.lang.Math.fma(_t1, this.rX, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rX, this.rW, _t4);
+        float _t8 = java.lang.Math.fma(this.rX, this.rW, -_t4);
+        float _t9 = java.lang.Math.fma(-this.rZ, this.rZ, _t6);
+        float _t10 = java.lang.Math.fma(-this.rY, this.rY, _t6);
+        float _t12 = java.lang.Math.fma(_t7, _t7, _t9 * _t9);
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(Math.atan2(_t8, _t10), 0.0f, Math.atan2(java.lang.Math.fma(_t1, this.rY, _t5), (float) java.lang.Math.sqrt(_t12)));
+        } else {
+            return new Float3(Math.atan2(_t7, _t9), Math.atan2(java.lang.Math.fma(java.lang.Math.fma(this.rX, this.rY, _t5), _t7, _t9 * java.lang.Math.fma(-this.rX, this.rZ, this.rY * this.rW)), java.lang.Math.fma(_t7, _t8, _t10 * _t9)), Math.atan2(java.lang.Math.fma(_t1, this.rY, _t5), (float) java.lang.Math.sqrt(_t12)));
+        }
+    }
+
+    /** {@code getEulerAnglesXZY} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesXZY_mulAdd() {
+        float _t1 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rZ * this.rW;
+        float _t6 = _t1 * this.rX + 0.5f;
+        float _t7 = this.rX * this.rW + _t4;
+        float _t8 = this.rX * this.rW - _t4;
+        float _t9 = _t6 - this.rZ * this.rZ;
+        float _t10 = _t6 - this.rY * this.rY;
+        float _t12 = _t7 * _t7 + _t9 * _t9;
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(Math.atan2(_t8, _t10), 0.0f, Math.atan2(_t1 * this.rY + _t5, (float) java.lang.Math.sqrt(_t12)));
+        } else {
+            return new Float3(Math.atan2(_t7, _t9), Math.atan2((this.rX * this.rY + _t5) * _t7 + _t9 * (this.rY * this.rW - this.rX * this.rZ), _t7 * _t8 + _t10 * _t9), Math.atan2(_t1 * this.rY + _t5, (float) java.lang.Math.sqrt(_t12)));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the X, Z and Y axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Rx * Rz * Ry}, so a vector is rotated about the fixed Y axis first, then Z,
+     * then X).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationXZY(e.x(), e.z(), e.y())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; {@code epsilon} must lie
+     * in {@code [0, 1)}.
+     *
+     * @param epsilon the gimbal-lock tolerance: the rotation counts as locked when the squared
+     *        cosine of the middle angle is at most {@code epsilon} times the sum of the squares it
+     *        is formed from (the first angle then carries the coupled rotation and the last is 0);
+     *        the overload without it uses {@code 2^-42}
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesXZY(float epsilon) {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesXZY_mulAdd(epsilon);
+        float _t1 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rZ * this.rW;
+        float _t6 = java.lang.Math.fma(_t1, this.rX, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rX, this.rW, _t4);
+        float _t8 = java.lang.Math.fma(this.rX, this.rW, -_t4);
+        float _t9 = java.lang.Math.fma(-this.rZ, this.rZ, _t6);
+        float _t10 = java.lang.Math.fma(-this.rY, this.rY, _t6);
+        float _t12 = java.lang.Math.fma(_t7, _t7, _t9 * _t9);
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(Math.atan2(_t8, _t10), 0.0f, Math.atan2(java.lang.Math.fma(_t1, this.rY, _t5), (float) java.lang.Math.sqrt(_t12)));
+        } else {
+            return new Float3(Math.atan2(_t7, _t9), Math.atan2(java.lang.Math.fma(java.lang.Math.fma(this.rX, this.rY, _t5), _t7, _t9 * java.lang.Math.fma(-this.rX, this.rZ, this.rY * this.rW)), java.lang.Math.fma(_t7, _t8, _t10 * _t9)), Math.atan2(java.lang.Math.fma(_t1, this.rY, _t5), (float) java.lang.Math.sqrt(_t12)));
+        }
+    }
+
+    /** {@code getEulerAnglesXZY} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesXZY_mulAdd(float epsilon) {
+        float _t1 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rZ * this.rW;
+        float _t6 = _t1 * this.rX + 0.5f;
+        float _t7 = this.rX * this.rW + _t4;
+        float _t8 = this.rX * this.rW - _t4;
+        float _t9 = _t6 - this.rZ * this.rZ;
+        float _t10 = _t6 - this.rY * this.rY;
+        float _t12 = _t7 * _t7 + _t9 * _t9;
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(Math.atan2(_t8, _t10), 0.0f, Math.atan2(_t1 * this.rY + _t5, (float) java.lang.Math.sqrt(_t12)));
+        } else {
+            return new Float3(Math.atan2(_t7, _t9), Math.atan2((this.rX * this.rY + _t5) * _t7 + _t9 * (this.rY * this.rW - this.rX * this.rZ), _t7 * _t8 + _t10 * _t9), Math.atan2(_t1 * this.rY + _t5, (float) java.lang.Math.sqrt(_t12)));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the Y, X and Z axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Ry * Rx * Rz}, so a vector is rotated about the fixed Z axis first, then X,
+     * then Y).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationYXZ(e.y(), e.x(), e.z())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesYXZ() {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesYXZ_mulAdd();
+        float _t0 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rY * this.rW;
+        float _t6 = java.lang.Math.fma(-this.rY, this.rY, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rX, this.rZ, _t5);
+        float _t8 = java.lang.Math.fma(_t0, this.rZ, _t5);
+        float _t9 = java.lang.Math.fma(_t0, this.rX, _t6);
+        float _t10 = java.lang.Math.fma(-this.rZ, this.rZ, _t6);
+        float _t12 = java.lang.Math.fma(_t7, _t7, _t9 * _t9);
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(Math.atan2(java.lang.Math.fma(this.rX, this.rW, -_t4), (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t8, _t10), 0.0f);
+        } else {
+            return new Float3(Math.atan2(java.lang.Math.fma(this.rX, this.rW, -_t4), (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t7, _t9), Math.atan2(java.lang.Math.fma(_t7, java.lang.Math.fma(this.rX, this.rW, _t4), _t9 * java.lang.Math.fma(-this.rX, this.rY, this.rZ * this.rW)), java.lang.Math.fma(_t7, _t8, _t9 * _t10)));
+        }
+    }
+
+    /** {@code getEulerAnglesYXZ} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesYXZ_mulAdd() {
+        float _t0 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rY * this.rW;
+        float _t6 = 0.5f - this.rY * this.rY;
+        float _t7 = this.rX * this.rZ + _t5;
+        float _t8 = _t0 * this.rZ + _t5;
+        float _t9 = _t0 * this.rX + _t6;
+        float _t10 = _t6 - this.rZ * this.rZ;
+        float _t12 = _t7 * _t7 + _t9 * _t9;
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(Math.atan2(this.rX * this.rW - _t4, (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t8, _t10), 0.0f);
+        } else {
+            return new Float3(Math.atan2(this.rX * this.rW - _t4, (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t7, _t9), Math.atan2(_t7 * (this.rX * this.rW + _t4) + _t9 * (this.rZ * this.rW - this.rX * this.rY), _t7 * _t8 + _t9 * _t10));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the Y, X and Z axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Ry * Rx * Rz}, so a vector is rotated about the fixed Z axis first, then X,
+     * then Y).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationYXZ(e.y(), e.x(), e.z())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; {@code epsilon} must lie
+     * in {@code [0, 1)}.
+     *
+     * @param epsilon the gimbal-lock tolerance: the rotation counts as locked when the squared
+     *        cosine of the middle angle is at most {@code epsilon} times the sum of the squares it
+     *        is formed from (the first angle then carries the coupled rotation and the last is 0);
+     *        the overload without it uses {@code 2^-42}
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesYXZ(float epsilon) {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesYXZ_mulAdd(epsilon);
+        float _t0 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rY * this.rW;
+        float _t6 = java.lang.Math.fma(-this.rY, this.rY, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rX, this.rZ, _t5);
+        float _t8 = java.lang.Math.fma(_t0, this.rZ, _t5);
+        float _t9 = java.lang.Math.fma(_t0, this.rX, _t6);
+        float _t10 = java.lang.Math.fma(-this.rZ, this.rZ, _t6);
+        float _t12 = java.lang.Math.fma(_t7, _t7, _t9 * _t9);
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(Math.atan2(java.lang.Math.fma(this.rX, this.rW, -_t4), (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t8, _t10), 0.0f);
+        } else {
+            return new Float3(Math.atan2(java.lang.Math.fma(this.rX, this.rW, -_t4), (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t7, _t9), Math.atan2(java.lang.Math.fma(_t7, java.lang.Math.fma(this.rX, this.rW, _t4), _t9 * java.lang.Math.fma(-this.rX, this.rY, this.rZ * this.rW)), java.lang.Math.fma(_t7, _t8, _t9 * _t10)));
+        }
+    }
+
+    /** {@code getEulerAnglesYXZ} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesYXZ_mulAdd(float epsilon) {
+        float _t0 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rY * this.rW;
+        float _t6 = 0.5f - this.rY * this.rY;
+        float _t7 = this.rX * this.rZ + _t5;
+        float _t8 = _t0 * this.rZ + _t5;
+        float _t9 = _t0 * this.rX + _t6;
+        float _t10 = _t6 - this.rZ * this.rZ;
+        float _t12 = _t7 * _t7 + _t9 * _t9;
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(Math.atan2(this.rX * this.rW - _t4, (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t8, _t10), 0.0f);
+        } else {
+            return new Float3(Math.atan2(this.rX * this.rW - _t4, (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t7, _t9), Math.atan2(_t7 * (this.rX * this.rW + _t4) + _t9 * (this.rZ * this.rW - this.rX * this.rY), _t7 * _t8 + _t9 * _t10));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the Y, Z and X axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Ry * Rz * Rx}, so a vector is rotated about the fixed X axis first, then Z,
+     * then Y).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationYZX(e.y(), e.z(), e.x())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesYZX() {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesYZX_mulAdd();
+        float _t4 = this.rX * this.rZ;
+        float _t5 = this.rZ * this.rW;
+        float _t6 = java.lang.Math.fma(-this.rY, this.rY, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rY, this.rW, _t4);
+        float _t8 = java.lang.Math.fma(this.rY, this.rW, -_t4);
+        float _t9 = java.lang.Math.fma(-this.rZ, this.rZ, _t6);
+        float _t10 = java.lang.Math.fma(-this.rX, this.rX, _t6);
+        float _t12 = java.lang.Math.fma(_t9, _t9, _t8 * _t8);
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(0.0f, Math.atan2(_t7, _t10), Math.atan2(java.lang.Math.fma(this.rX, this.rY, _t5), (float) java.lang.Math.sqrt(_t12)));
+        } else {
+            return new Float3(Math.atan2(java.lang.Math.fma(java.lang.Math.fma(this.rX, this.rW, this.rY * this.rZ), _t9, java.lang.Math.fma(this.rX, this.rY, -_t5) * _t8), java.lang.Math.fma(_t7, _t8, _t10 * _t9)), Math.atan2(_t8, _t9), Math.atan2(java.lang.Math.fma(this.rX, this.rY, _t5), (float) java.lang.Math.sqrt(_t12)));
+        }
+    }
+
+    /** {@code getEulerAnglesYZX} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesYZX_mulAdd() {
+        float _t4 = this.rX * this.rZ;
+        float _t5 = this.rZ * this.rW;
+        float _t6 = 0.5f - this.rY * this.rY;
+        float _t7 = this.rY * this.rW + _t4;
+        float _t8 = this.rY * this.rW - _t4;
+        float _t9 = _t6 - this.rZ * this.rZ;
+        float _t10 = _t6 - this.rX * this.rX;
+        float _t12 = _t9 * _t9 + _t8 * _t8;
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(0.0f, Math.atan2(_t7, _t10), Math.atan2(this.rX * this.rY + _t5, (float) java.lang.Math.sqrt(_t12)));
+        } else {
+            return new Float3(Math.atan2((this.rX * this.rW + this.rY * this.rZ) * _t9 + (this.rX * this.rY - _t5) * _t8, _t7 * _t8 + _t10 * _t9), Math.atan2(_t8, _t9), Math.atan2(this.rX * this.rY + _t5, (float) java.lang.Math.sqrt(_t12)));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the Y, Z and X axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Ry * Rz * Rx}, so a vector is rotated about the fixed X axis first, then Z,
+     * then Y).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationYZX(e.y(), e.z(), e.x())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; {@code epsilon} must lie
+     * in {@code [0, 1)}.
+     *
+     * @param epsilon the gimbal-lock tolerance: the rotation counts as locked when the squared
+     *        cosine of the middle angle is at most {@code epsilon} times the sum of the squares it
+     *        is formed from (the first angle then carries the coupled rotation and the last is 0);
+     *        the overload without it uses {@code 2^-42}
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesYZX(float epsilon) {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesYZX_mulAdd(epsilon);
+        float _t4 = this.rX * this.rZ;
+        float _t5 = this.rZ * this.rW;
+        float _t6 = java.lang.Math.fma(-this.rY, this.rY, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rY, this.rW, _t4);
+        float _t8 = java.lang.Math.fma(this.rY, this.rW, -_t4);
+        float _t9 = java.lang.Math.fma(-this.rZ, this.rZ, _t6);
+        float _t10 = java.lang.Math.fma(-this.rX, this.rX, _t6);
+        float _t12 = java.lang.Math.fma(_t9, _t9, _t8 * _t8);
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(0.0f, Math.atan2(_t7, _t10), Math.atan2(java.lang.Math.fma(this.rX, this.rY, _t5), (float) java.lang.Math.sqrt(_t12)));
+        } else {
+            return new Float3(Math.atan2(java.lang.Math.fma(java.lang.Math.fma(this.rX, this.rW, this.rY * this.rZ), _t9, java.lang.Math.fma(this.rX, this.rY, -_t5) * _t8), java.lang.Math.fma(_t7, _t8, _t10 * _t9)), Math.atan2(_t8, _t9), Math.atan2(java.lang.Math.fma(this.rX, this.rY, _t5), (float) java.lang.Math.sqrt(_t12)));
+        }
+    }
+
+    /** {@code getEulerAnglesYZX} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesYZX_mulAdd(float epsilon) {
+        float _t4 = this.rX * this.rZ;
+        float _t5 = this.rZ * this.rW;
+        float _t6 = 0.5f - this.rY * this.rY;
+        float _t7 = this.rY * this.rW + _t4;
+        float _t8 = this.rY * this.rW - _t4;
+        float _t9 = _t6 - this.rZ * this.rZ;
+        float _t10 = _t6 - this.rX * this.rX;
+        float _t12 = _t9 * _t9 + _t8 * _t8;
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(0.0f, Math.atan2(_t7, _t10), Math.atan2(this.rX * this.rY + _t5, (float) java.lang.Math.sqrt(_t12)));
+        } else {
+            return new Float3(Math.atan2((this.rX * this.rW + this.rY * this.rZ) * _t9 + (this.rX * this.rY - _t5) * _t8, _t7 * _t8 + _t10 * _t9), Math.atan2(_t8, _t9), Math.atan2(this.rX * this.rY + _t5, (float) java.lang.Math.sqrt(_t12)));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the Z, X and Y axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Rz * Rx * Ry}, so a vector is rotated about the fixed Y axis first, then X,
+     * then Z).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationZXY(e.z(), e.x(), e.y())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesZXY() {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesZXY_mulAdd();
+        float _t0 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rX * this.rY;
+        float _t6 = java.lang.Math.fma(-this.rZ, this.rZ, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rZ, this.rW, _t5);
+        float _t8 = java.lang.Math.fma(this.rZ, this.rW, -_t5);
+        float _t9 = java.lang.Math.fma(_t0, this.rX, _t6);
+        float _t10 = java.lang.Math.fma(-this.rY, this.rY, _t6);
+        float _t12 = java.lang.Math.fma(_t9, _t9, _t8 * _t8);
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(Math.atan2(java.lang.Math.fma(this.rX, this.rW, _t4), (float) java.lang.Math.sqrt(_t12)), 0.0f, Math.atan2(_t7, _t10));
+        } else {
+            return new Float3(Math.atan2(java.lang.Math.fma(this.rX, this.rW, _t4), (float) java.lang.Math.sqrt(_t12)), Math.atan2(java.lang.Math.fma(java.lang.Math.fma(this.rX, this.rZ, this.rY * this.rW), _t9, java.lang.Math.fma(_t0, this.rW, _t4) * _t8), java.lang.Math.fma(_t7, _t8, _t9 * _t10)), Math.atan2(_t8, _t9));
+        }
+    }
+
+    /** {@code getEulerAnglesZXY} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesZXY_mulAdd() {
+        float _t0 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rX * this.rY;
+        float _t6 = 0.5f - this.rZ * this.rZ;
+        float _t7 = this.rZ * this.rW + _t5;
+        float _t8 = this.rZ * this.rW - _t5;
+        float _t9 = _t0 * this.rX + _t6;
+        float _t10 = _t6 - this.rY * this.rY;
+        float _t12 = _t9 * _t9 + _t8 * _t8;
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(Math.atan2(this.rX * this.rW + _t4, (float) java.lang.Math.sqrt(_t12)), 0.0f, Math.atan2(_t7, _t10));
+        } else {
+            return new Float3(Math.atan2(this.rX * this.rW + _t4, (float) java.lang.Math.sqrt(_t12)), Math.atan2((this.rX * this.rZ + this.rY * this.rW) * _t9 + (_t0 * this.rW + _t4) * _t8, _t7 * _t8 + _t9 * _t10), Math.atan2(_t8, _t9));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the Z, X and Y axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Rz * Rx * Ry}, so a vector is rotated about the fixed Y axis first, then X,
+     * then Z).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationZXY(e.z(), e.x(), e.y())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; {@code epsilon} must lie
+     * in {@code [0, 1)}.
+     *
+     * @param epsilon the gimbal-lock tolerance: the rotation counts as locked when the squared
+     *        cosine of the middle angle is at most {@code epsilon} times the sum of the squares it
+     *        is formed from (the first angle then carries the coupled rotation and the last is 0);
+     *        the overload without it uses {@code 2^-42}
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesZXY(float epsilon) {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesZXY_mulAdd(epsilon);
+        float _t0 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rX * this.rY;
+        float _t6 = java.lang.Math.fma(-this.rZ, this.rZ, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rZ, this.rW, _t5);
+        float _t8 = java.lang.Math.fma(this.rZ, this.rW, -_t5);
+        float _t9 = java.lang.Math.fma(_t0, this.rX, _t6);
+        float _t10 = java.lang.Math.fma(-this.rY, this.rY, _t6);
+        float _t12 = java.lang.Math.fma(_t9, _t9, _t8 * _t8);
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(Math.atan2(java.lang.Math.fma(this.rX, this.rW, _t4), (float) java.lang.Math.sqrt(_t12)), 0.0f, Math.atan2(_t7, _t10));
+        } else {
+            return new Float3(Math.atan2(java.lang.Math.fma(this.rX, this.rW, _t4), (float) java.lang.Math.sqrt(_t12)), Math.atan2(java.lang.Math.fma(java.lang.Math.fma(this.rX, this.rZ, this.rY * this.rW), _t9, java.lang.Math.fma(_t0, this.rW, _t4) * _t8), java.lang.Math.fma(_t7, _t8, _t9 * _t10)), Math.atan2(_t8, _t9));
+        }
+    }
+
+    /** {@code getEulerAnglesZXY} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesZXY_mulAdd(float epsilon) {
+        float _t0 = -this.rX;
+        float _t4 = this.rY * this.rZ;
+        float _t5 = this.rX * this.rY;
+        float _t6 = 0.5f - this.rZ * this.rZ;
+        float _t7 = this.rZ * this.rW + _t5;
+        float _t8 = this.rZ * this.rW - _t5;
+        float _t9 = _t0 * this.rX + _t6;
+        float _t10 = _t6 - this.rY * this.rY;
+        float _t12 = _t9 * _t9 + _t8 * _t8;
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(Math.atan2(this.rX * this.rW + _t4, (float) java.lang.Math.sqrt(_t12)), 0.0f, Math.atan2(_t7, _t10));
+        } else {
+            return new Float3(Math.atan2(this.rX * this.rW + _t4, (float) java.lang.Math.sqrt(_t12)), Math.atan2((this.rX * this.rZ + this.rY * this.rW) * _t9 + (_t0 * this.rW + _t4) * _t8, _t7 * _t8 + _t9 * _t10), Math.atan2(_t8, _t9));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the Z, Y and X axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Rz * Ry * Rx}, so a vector is rotated about the fixed X axis first, then Y,
+     * then Z).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationZYX(e.z(), e.y(), e.x())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesZYX() {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesZYX_mulAdd();
+        float _t3 = -this.rX;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = java.lang.Math.fma(-this.rZ, this.rZ, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rX, this.rY, _t4);
+        float _t8 = java.lang.Math.fma(_t3, this.rY, _t4);
+        float _t9 = java.lang.Math.fma(-this.rY, this.rY, _t6);
+        float _t10 = java.lang.Math.fma(_t3, this.rX, _t6);
+        float _t12 = java.lang.Math.fma(_t7, _t7, _t9 * _t9);
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(0.0f, Math.atan2(java.lang.Math.fma(_t3, this.rZ, _t5), (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t8, _t10));
+        } else {
+            return new Float3(Math.atan2(java.lang.Math.fma(_t7, java.lang.Math.fma(this.rX, this.rZ, _t5), _t9 * java.lang.Math.fma(-this.rY, this.rZ, this.rX * this.rW)), java.lang.Math.fma(_t7, _t8, _t10 * _t9)), Math.atan2(java.lang.Math.fma(_t3, this.rZ, _t5), (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t7, _t9));
+        }
+    }
+
+    /** {@code getEulerAnglesZYX} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesZYX_mulAdd() {
+        float _t3 = -this.rX;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = 0.5f - this.rZ * this.rZ;
+        float _t7 = this.rX * this.rY + _t4;
+        float _t8 = _t3 * this.rY + _t4;
+        float _t9 = _t6 - this.rY * this.rY;
+        float _t10 = _t3 * this.rX + _t6;
+        float _t12 = _t7 * _t7 + _t9 * _t9;
+        if (_t12 <= 5.684342E-14f) {
+            return new Float3(0.0f, Math.atan2(_t3 * this.rZ + _t5, (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t8, _t10));
+        } else {
+            return new Float3(Math.atan2(_t7 * (this.rX * this.rZ + _t5) + _t9 * (this.rX * this.rW - this.rY * this.rZ), _t7 * _t8 + _t10 * _t9), Math.atan2(_t3 * this.rZ + _t5, (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t7, _t9));
+        }
+    }
+
+    /**
+     * Get the Euler angles in radians of this transform for rotations about the Z, Y and X axes, in
+     * that order (intrinsic rotations, each about the axes the previous ones turned: the matrix
+     * product {@code Rz * Ry * Rx}, so a vector is rotated about the fixed X axis first, then Y,
+     * then Z).
+     * <p>
+     * The result holds each angle at the component of its axis, not at its position in the order:
+     * the angle about X in {@code x}, about Y in {@code y} and about Z in {@code z}. So, with
+     * {@code e} the result, {@code makeRotationZYX(e.z(), e.y(), e.x())}, which takes the angles in
+     * the order of its name, rebuilds the rotation.
+     * <p>
+     * At gimbal lock (a middle rotation of ±90 degrees) the decomposition is not unique; one valid
+     * set of angles is returned.
+     * <p>
+     * The middle angle is recovered with {@code atan2} rather than {@code asin}, so it keeps full
+     * {@code float} resolution over its whole range, down to 0. The last angle is read off the
+     * rotation the first one leaves, so the three rebuild the rotation to within rounding even next
+     * to the gimbal lock.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; {@code epsilon} must lie
+     * in {@code [0, 1)}.
+     *
+     * @param epsilon the gimbal-lock tolerance: the rotation counts as locked when the squared
+     *        cosine of the middle angle is at most {@code epsilon} times the sum of the squares it
+     *        is formed from (the first angle then carries the coupled rotation and the last is 0);
+     *        the overload without it uses {@code 2^-42}
+     * @return the Euler angles in radians: about X in {@code x}, about Y in {@code y}, about Z in
+     *        {@code z}
+     */
+    public Float3 getEulerAnglesZYX(float epsilon) {
+        if (!org.joml2.internal.FmaSwitch.ON) return getEulerAnglesZYX_mulAdd(epsilon);
+        float _t3 = -this.rX;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = java.lang.Math.fma(-this.rZ, this.rZ, 0.5f);
+        float _t7 = java.lang.Math.fma(this.rX, this.rY, _t4);
+        float _t8 = java.lang.Math.fma(_t3, this.rY, _t4);
+        float _t9 = java.lang.Math.fma(-this.rY, this.rY, _t6);
+        float _t10 = java.lang.Math.fma(_t3, this.rX, _t6);
+        float _t12 = java.lang.Math.fma(_t7, _t7, _t9 * _t9);
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(0.0f, Math.atan2(java.lang.Math.fma(_t3, this.rZ, _t5), (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t8, _t10));
+        } else {
+            return new Float3(Math.atan2(java.lang.Math.fma(_t7, java.lang.Math.fma(this.rX, this.rZ, _t5), _t9 * java.lang.Math.fma(-this.rY, this.rZ, this.rX * this.rW)), java.lang.Math.fma(_t7, _t8, _t10 * _t9)), Math.atan2(java.lang.Math.fma(_t3, this.rZ, _t5), (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t7, _t9));
+        }
+    }
+
+    /** {@code getEulerAnglesZYX} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 getEulerAnglesZYX_mulAdd(float epsilon) {
+        float _t3 = -this.rX;
+        float _t4 = this.rZ * this.rW;
+        float _t5 = this.rY * this.rW;
+        float _t6 = 0.5f - this.rZ * this.rZ;
+        float _t7 = this.rX * this.rY + _t4;
+        float _t8 = _t3 * this.rY + _t4;
+        float _t9 = _t6 - this.rY * this.rY;
+        float _t10 = _t3 * this.rX + _t6;
+        float _t12 = _t7 * _t7 + _t9 * _t9;
+        if (_t12 <= 0.25f * epsilon) {
+            return new Float3(0.0f, Math.atan2(_t3 * this.rZ + _t5, (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t8, _t10));
+        } else {
+            return new Float3(Math.atan2(_t7 * (this.rX * this.rZ + _t5) + _t9 * (this.rX * this.rW - this.rY * this.rZ), _t7 * _t8 + _t10 * _t9), Math.atan2(_t3 * this.rZ + _t5, (float) java.lang.Math.sqrt(_t12)), Math.atan2(_t7, _t9));
+        }
+    }
+
+    /**
+     * Get the rotation of this transform.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @return the resulting quaternion
+     */
+    public FloatQuat getRotation() {
+        return new FloatQuat(this.rX, this.rY, this.rZ, this.rW);
+    }
+
+    /**
+     * Get the scaling factors of this transform.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @return the resulting vector
+     */
+    public Float3 getScale() {
+        return new Float3(this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Get the translation of this transform.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @return the resulting vector
+     */
+    public Float3 getTranslation() {
+        return new Float3(this.tX, this.tY, this.tZ);
+    }
+
+    /**
+     * Create a rotation of {@code angle} radians about the axis {@code axis}.
+     * <p>
+     * Valid input: {@code axis} must have unit length.
+     *
+     * @param angle the angle in radians
+     * @param axis the rotation axis
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationAxis(float angle, Float3 axis) {
+        float axisX = axis.x();
+        float axisY = axis.y();
+        float axisZ = axis.z();
+        if (axisY == 0 && axisZ == 0 && java.lang.Math.abs(axisX) == 1) return makeRotationX(axisX * angle);
+        if (axisX == 0 && axisZ == 0 && java.lang.Math.abs(axisY) == 1) return makeRotationY(axisY * angle);
+        if (axisX == 0 && axisY == 0 && java.lang.Math.abs(axisZ) == 1) return makeRotationZ(axisZ * angle);
+        float _t0 = 0.5f * angle;
+        float _t1 = Math.sinWithCos(_t0);
+        return new FloatTransform(0.0f, 0.0f, 0.0f, axisX * _t1, axisY * _t1, axisZ * _t1, Math.cosWithSin(_t0), 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rotation of {@code angle} radians about the axis ({@code axisX}, {@code axisY},
+     * {@code axisZ}).
+     * <p>
+     * Valid input: {@code (axisX, axisY, axisZ)} must have unit length.
+     *
+     * @param angle the angle in radians
+     * @param axisX the {@code x} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @param axisY the {@code y} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @param axisZ the {@code z} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationAxis(float angle, float axisX, float axisY, float axisZ) {
+        if (axisY == 0 && axisZ == 0 && java.lang.Math.abs(axisX) == 1) return makeRotationX(axisX * angle);
+        if (axisX == 0 && axisZ == 0 && java.lang.Math.abs(axisY) == 1) return makeRotationY(axisY * angle);
+        if (axisX == 0 && axisY == 0 && java.lang.Math.abs(axisZ) == 1) return makeRotationZ(axisZ * angle);
+        float _t0 = 0.5f * angle;
+        float _t1 = Math.sinWithCos(_t0);
+        return new FloatTransform(0.0f, 0.0f, 0.0f, axisX * _t1, axisY * _t1, axisZ * _t1, Math.cosWithSin(_t0), 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rotation of {@code angle} radians about the X axis.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angle the angle in radians
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationX(float angle) {
+        float _t0 = 0.5f * angle;
+        return new FloatTransform(0.0f, 0.0f, 0.0f, Math.sinWithCos(_t0), 0.0f, 0.0f, Math.cosWithSin(_t0), 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rotation of {@code angleX}, {@code angleY} and {@code angleZ} radians about the X, Y
+     * and Z axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Rx * Ry * Rz}, so a vector is rotated about the fixed Z axis first,
+     * then Y, then X).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleX the angle in radians to rotate about the X axis
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationXYZ(float angleX, float angleY, float angleZ) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angleX;
+            float _t1 = 0.5f * angleY;
+            float _t2 = 0.5f * angleZ;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.sinWithCos(_t1);
+            float _t7 = Math.cosWithSin(_t0);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t3 * _t6;
+            float _t12 = _t7 * _t4;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, java.lang.Math.fma(_t9, _t5, _t10 * _t8), java.lang.Math.fma(_t10, _t5, _t9 * -_t8), java.lang.Math.fma(_t11, _t5, _t12 * _t8), java.lang.Math.fma(_t12, _t5, _t11 * -_t8), 1.0f, 1.0f, 1.0f);
+        } else {
+            float _t0 = 0.5f * angleX;
+            float _t1 = 0.5f * angleY;
+            float _t2 = 0.5f * angleZ;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.sinWithCos(_t1);
+            float _t7 = Math.cosWithSin(_t0);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t3 * _t6;
+            float _t12 = _t7 * _t4;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, _t9 * _t5 + _t10 * _t8, _t10 * _t5 - _t9 * _t8, _t11 * _t5 + _t12 * _t8, _t12 * _t5 - _t11 * _t8, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
+    /**
+     * Create a rotation of {@code angleX}, {@code angleZ} and {@code angleY} radians about the X, Z
+     * and Y axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Rx * Rz * Ry}, so a vector is rotated about the fixed Y axis first,
+     * then Z, then X).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleX the angle in radians to rotate about the X axis
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationXZY(float angleX, float angleZ, float angleY) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angleX;
+            float _t1 = 0.5f * angleZ;
+            float _t2 = 0.5f * angleY;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.sinWithCos(_t1);
+            float _t7 = Math.cosWithSin(_t0);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t7 * _t4;
+            float _t12 = _t3 * _t6;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, java.lang.Math.fma(_t9, _t5, -(_t10 * _t8)), java.lang.Math.fma(_t11, _t8, -(_t12 * _t5)), java.lang.Math.fma(_t9, _t8, _t10 * _t5), java.lang.Math.fma(_t12, _t8, _t11 * _t5), 1.0f, 1.0f, 1.0f);
+        } else {
+            float _t0 = 0.5f * angleX;
+            float _t1 = 0.5f * angleZ;
+            float _t2 = 0.5f * angleY;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.sinWithCos(_t1);
+            float _t7 = Math.cosWithSin(_t0);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t7 * _t4;
+            float _t12 = _t3 * _t6;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, _t9 * _t5 - _t10 * _t8, _t11 * _t8 - _t12 * _t5, _t9 * _t8 + _t10 * _t5, _t12 * _t8 + _t11 * _t5, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
+    /**
+     * Create a rotation of {@code angle} radians about the Y axis.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angle the angle in radians
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationY(float angle) {
+        float _t0 = 0.5f * angle;
+        return new FloatTransform(0.0f, 0.0f, 0.0f, 0.0f, Math.sinWithCos(_t0), 0.0f, Math.cosWithSin(_t0), 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rotation of {@code angleY}, {@code angleX} and {@code angleZ} radians about the Y, X
+     * and Z axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Ry * Rx * Rz}, so a vector is rotated about the fixed Z axis first,
+     * then X, then Y).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @param angleX the angle in radians to rotate about the X axis
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationYXZ(float angleY, float angleX, float angleZ) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angleX;
+            float _t1 = 0.5f * angleY;
+            float _t2 = 0.5f * angleZ;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.sinWithCos(_t1);
+            float _t7 = Math.cosWithSin(_t0);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t7 * _t4;
+            float _t12 = _t3 * _t6;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, java.lang.Math.fma(_t9, _t5, _t10 * _t8), java.lang.Math.fma(_t10, _t5, -(_t9 * _t8)), java.lang.Math.fma(_t11, _t8, -(_t12 * _t5)), java.lang.Math.fma(_t12, _t8, _t11 * _t5), 1.0f, 1.0f, 1.0f);
+        } else {
+            float _t0 = 0.5f * angleX;
+            float _t1 = 0.5f * angleY;
+            float _t2 = 0.5f * angleZ;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.sinWithCos(_t1);
+            float _t7 = Math.cosWithSin(_t0);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t7 * _t4;
+            float _t12 = _t3 * _t6;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, _t9 * _t5 + _t10 * _t8, _t10 * _t5 - _t9 * _t8, _t11 * _t8 - _t12 * _t5, _t12 * _t8 + _t11 * _t5, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
+    /**
+     * Create a rotation of {@code angleY}, {@code angleZ} and {@code angleX} radians about the Y, Z
+     * and X axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Ry * Rz * Rx}, so a vector is rotated about the fixed X axis first,
+     * then Z, then Y).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @param angleX the angle in radians to rotate about the X axis
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationYZX(float angleY, float angleZ, float angleX) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angleY;
+            float _t1 = 0.5f * angleZ;
+            float _t2 = 0.5f * angleX;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.sinWithCos(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.cosWithSin(_t0);
+            float _t7 = Math.cosWithSin(_t1);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t3 * _t7;
+            float _t12 = _t4 * _t6;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, java.lang.Math.fma(_t9, _t5, _t10 * _t8), java.lang.Math.fma(_t11, _t5, _t12 * _t8), java.lang.Math.fma(_t12, _t5, _t11 * -_t8), java.lang.Math.fma(_t10, _t5, _t9 * -_t8), 1.0f, 1.0f, 1.0f);
+        } else {
+            float _t0 = 0.5f * angleY;
+            float _t1 = 0.5f * angleZ;
+            float _t2 = 0.5f * angleX;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.sinWithCos(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.cosWithSin(_t0);
+            float _t7 = Math.cosWithSin(_t1);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t3 * _t7;
+            float _t12 = _t4 * _t6;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, _t9 * _t5 + _t10 * _t8, _t11 * _t5 + _t12 * _t8, _t12 * _t5 - _t11 * _t8, _t10 * _t5 - _t9 * _t8, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
+    /**
+     * Create a rotation of {@code angle} radians about the Z axis.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angle the angle in radians
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationZ(float angle) {
+        float _t0 = 0.5f * angle;
+        return new FloatTransform(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, Math.sinWithCos(_t0), Math.cosWithSin(_t0), 1.0f, 1.0f, 1.0f);
+    }
+
+    /**
+     * Create a rotation of {@code angleZ}, {@code angleX} and {@code angleY} radians about the Z, X
+     * and Y axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Rz * Rx * Ry}, so a vector is rotated about the fixed Y axis first,
+     * then X, then Z).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @param angleX the angle in radians to rotate about the X axis
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationZXY(float angleZ, float angleX, float angleY) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angleX;
+            float _t1 = 0.5f * angleZ;
+            float _t2 = 0.5f * angleY;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.sinWithCos(_t1);
+            float _t7 = Math.cosWithSin(_t0);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t3 * _t6;
+            float _t12 = _t7 * _t4;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, java.lang.Math.fma(_t9, _t5, _t10 * -_t8), java.lang.Math.fma(_t11, _t5, _t12 * _t8), java.lang.Math.fma(_t9, _t8, _t10 * _t5), java.lang.Math.fma(_t12, _t5, _t11 * -_t8), 1.0f, 1.0f, 1.0f);
+        } else {
+            float _t0 = 0.5f * angleX;
+            float _t1 = 0.5f * angleZ;
+            float _t2 = 0.5f * angleY;
+            float _t3 = Math.sinWithCos(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.cosWithSin(_t2);
+            float _t6 = Math.sinWithCos(_t1);
+            float _t7 = Math.cosWithSin(_t0);
+            float _t8 = Math.sinWithCos(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t3 * _t6;
+            float _t12 = _t7 * _t4;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, _t9 * _t5 - _t10 * _t8, _t11 * _t5 + _t12 * _t8, _t9 * _t8 + _t10 * _t5, _t12 * _t5 - _t11 * _t8, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
+    /**
+     * Create a rotation of {@code angleZ}, {@code angleY} and {@code angleX} radians about the Z, Y
+     * and X axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Rz * Ry * Rx}, so a vector is rotated about the fixed X axis first,
+     * then Y, then Z).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @param angleX the angle in radians to rotate about the X axis
+     * @return the resulting transform
+     */
+    public static FloatTransform makeRotationZYX(float angleZ, float angleY, float angleX) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angleY;
+            float _t1 = 0.5f * angleZ;
+            float _t2 = 0.5f * angleX;
+            float _t3 = Math.cosWithSin(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.sinWithCos(_t2);
+            float _t6 = Math.sinWithCos(_t0);
+            float _t7 = Math.sinWithCos(_t1);
+            float _t8 = Math.cosWithSin(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t6 * _t4;
+            float _t12 = _t7 * _t3;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, java.lang.Math.fma(_t9, _t5, -(_t10 * _t8)), java.lang.Math.fma(_t11, _t8, _t12 * _t5), java.lang.Math.fma(_t12, _t8, -(_t11 * _t5)), java.lang.Math.fma(_t10, _t5, _t9 * _t8), 1.0f, 1.0f, 1.0f);
+        } else {
+            float _t0 = 0.5f * angleY;
+            float _t1 = 0.5f * angleZ;
+            float _t2 = 0.5f * angleX;
+            float _t3 = Math.cosWithSin(_t0);
+            float _t4 = Math.cosWithSin(_t1);
+            float _t5 = Math.sinWithCos(_t2);
+            float _t6 = Math.sinWithCos(_t0);
+            float _t7 = Math.sinWithCos(_t1);
+            float _t8 = Math.cosWithSin(_t2);
+            float _t9 = _t3 * _t4;
+            float _t10 = _t6 * _t7;
+            float _t11 = _t6 * _t4;
+            float _t12 = _t7 * _t3;
+            return new FloatTransform(0.0f, 0.0f, 0.0f, _t9 * _t5 - _t10 * _t8, _t11 * _t8 + _t12 * _t5, _t12 * _t8 - _t11 * _t5, _t10 * _t5 + _t9 * _t8, 1.0f, 1.0f, 1.0f);
+        }
+    }
+
+    /**
+     * Create a scaling by {@code scale}.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param scale the scale factors
+     * @return the resulting transform
+     */
+    public static FloatTransform makeScaling(Float3 scale) {
+        float scaleX = scale.x();
+        float scaleY = scale.y();
+        float scaleZ = scale.z();
+        return new FloatTransform(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, scaleX, scaleY, scaleZ);
+    }
+
+    /**
+     * Create a scaling by ({@code scaleX}, {@code scaleY}, {@code scaleZ}).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param scaleX the {@code x} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @param scaleY the {@code y} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @param scaleZ the {@code z} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @return the resulting transform
+     */
+    public static FloatTransform makeScaling(float scaleX, float scaleY, float scaleZ) {
+        return new FloatTransform(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, scaleX, scaleY, scaleZ);
+    }
+
+    /**
+     * Create a scaling by {@code scale}.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param scale the scale factor
+     * @return the resulting transform
+     */
+    public static FloatTransform makeScaling(float scale) {
+        return new FloatTransform(0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, scale, scale, scale);
+    }
+
+    /**
+     * Apply the rotation represented by the quaternion {@code rotation} to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: {@code rotation} must have unit length.
+     *
+     * @param rotation the rotation to apply
+     * @return the resulting transform
+     */
+    public FloatTransform rotate(FloatQuat rotation) {
+        return rotate(rotation.x(), rotation.y(), rotation.z(), rotation.w());
+    }
+
+    /**
+     * Apply the rotation represented by the quaternion ({@code rotationX}, {@code rotationY},
+     * {@code rotationZ}, {@code rotationW}) to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: {@code (rotationX, rotationY, rotationZ, rotationW)} must have unit length.
+     *
+     * @param rotationX the {@code x} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationY the {@code y} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationZ the {@code z} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @param rotationW the {@code w} component of the quaternion
+     *        {@code (rotationX, rotationY, rotationZ, rotationW)}
+     * @return the resulting transform
+     */
+    public FloatTransform rotate(float rotationX, float rotationY, float rotationZ, float rotationW) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(rotationX, this.rW, rotationW * this.rX) + java.lang.Math.fma(rotationZ, this.rY, -(rotationY * this.rZ)), java.lang.Math.fma(rotationY, this.rW, rotationW * this.rY) + java.lang.Math.fma(rotationX, this.rZ, rotationZ * -this.rX), java.lang.Math.fma(rotationZ, this.rW, rotationW * this.rZ) + java.lang.Math.fma(rotationY, this.rX, -(rotationX * this.rY)), java.lang.Math.fma(rotationW, this.rW, rotationX * -this.rX) - java.lang.Math.fma(rotationY, this.rY, rotationZ * this.rZ), this.sX, this.sY, this.sZ);
+        } else {
+            return new FloatTransform(this.tX, this.tY, this.tZ, rotationX * this.rW + rotationW * this.rX + (rotationZ * this.rY - rotationY * this.rZ), rotationY * this.rW + rotationW * this.rY + (rotationX * this.rZ - rotationZ * this.rX), rotationZ * this.rW + rotationW * this.rZ + (rotationY * this.rX - rotationX * this.rY), rotationW * this.rW - rotationX * this.rX - (rotationY * this.rY + rotationZ * this.rZ), this.sX, this.sY, this.sZ);
+        }
+    }
+
+    /**
+     * Apply a rotation of {@code angle} radians about the axis {@code axis} to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: {@code axis} must have unit length.
+     *
+     * @param angle the angle in radians
+     * @param axis the rotation axis
+     * @return the resulting transform
+     */
+    public FloatTransform rotateAxis(float angle, Float3 axis) {
+        return rotateAxis(angle, axis.x(), axis.y(), axis.z());
+    }
+
+    /**
+     * Apply a rotation of {@code angle} radians about the axis ({@code axisX}, {@code axisY},
+     * {@code axisZ}) to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: {@code (axisX, axisY, axisZ)} must have unit length.
+     *
+     * @param angle the angle in radians
+     * @param axisX the {@code x} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @param axisY the {@code y} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @param axisZ the {@code z} component of the rotation axis {@code (axisX, axisY, axisZ)}
+     * @return the resulting transform
+     */
+    public FloatTransform rotateAxis(float angle, float axisX, float axisY, float axisZ) {
+        if (axisY == 0 && axisZ == 0 && java.lang.Math.abs(axisX) == 1) return rotateX(axisX * angle);
+        if (axisX == 0 && axisZ == 0 && java.lang.Math.abs(axisY) == 1) return rotateY(axisY * angle);
+        if (axisX == 0 && axisY == 0 && java.lang.Math.abs(axisZ) == 1) return rotateZ(axisZ * angle);
+        if (!org.joml2.internal.FmaSwitch.ON) return rotateAxis_mulAdd(angle, axisX, axisY, axisZ);
+        float _t0 = 0.5f * angle;
+        float _t1 = Math.cosWithSin(_t0);
+        float _t2 = Math.sinWithCos(_t0);
+        return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(this.rX, _t1, java.lang.Math.fma(axisX, this.rW, java.lang.Math.fma(axisZ, this.rY, -(axisY * this.rZ))) * _t2), java.lang.Math.fma(this.rY, _t1, java.lang.Math.fma(axisY, this.rW, java.lang.Math.fma(axisX, this.rZ, -(axisZ * this.rX))) * _t2), java.lang.Math.fma(this.rZ, _t1, java.lang.Math.fma(axisZ, this.rW, java.lang.Math.fma(axisY, this.rX, -(axisX * this.rY))) * _t2), java.lang.Math.fma(this.rW, _t1, -java.lang.Math.fma(axisZ, this.rZ, java.lang.Math.fma(axisX, this.rX, axisY * this.rY)) * _t2), this.sX, this.sY, this.sZ);
+    }
+
+    /** {@code rotateAxis} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform rotateAxis_mulAdd(float angle, float axisX, float axisY, float axisZ) {
+        float _t0 = 0.5f * angle;
+        float _t1 = Math.cosWithSin(_t0);
+        float _t2 = Math.sinWithCos(_t0);
+        return new FloatTransform(this.tX, this.tY, this.tZ, this.rX * _t1 + (axisX * this.rW + (axisZ * this.rY - axisY * this.rZ)) * _t2, this.rY * _t1 + (axisY * this.rW + (axisX * this.rZ - axisZ * this.rX)) * _t2, this.rZ * _t1 + (axisZ * this.rW + (axisY * this.rX - axisX * this.rY)) * _t2, this.rW * _t1 - (axisZ * this.rZ + (axisX * this.rX + axisY * this.rY)) * _t2, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Apply a rotation of {@code angle} radians about the X axis to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angle the angle in radians
+     * @return the resulting transform
+     */
+    public FloatTransform rotateX(float angle) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angle;
+            float _t1 = Math.cosWithSin(_t0);
+            float _t2 = Math.sinWithCos(_t0);
+            return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(this.rX, _t1, this.rW * _t2), java.lang.Math.fma(this.rY, _t1, this.rZ * _t2), java.lang.Math.fma(this.rZ, _t1, -(this.rY * _t2)), java.lang.Math.fma(this.rW, _t1, -(this.rX * _t2)), this.sX, this.sY, this.sZ);
+        } else {
+            float _t0 = 0.5f * angle;
+            float _t1 = Math.cosWithSin(_t0);
+            float _t2 = Math.sinWithCos(_t0);
+            return new FloatTransform(this.tX, this.tY, this.tZ, this.rX * _t1 + this.rW * _t2, this.rY * _t1 + this.rZ * _t2, this.rZ * _t1 - this.rY * _t2, this.rW * _t1 - this.rX * _t2, this.sX, this.sY, this.sZ);
+        }
+    }
+
+    /**
+     * Apply a rotation of {@code angleX}, {@code angleY} and {@code angleZ} radians about the X, Y
+     * and Z axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Rx * Ry * Rz}, so a vector is rotated about the fixed Z axis first,
+     * then Y, then X), to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleX the angle in radians to rotate about the X axis
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @return the resulting transform
+     */
+    public FloatTransform rotateXYZ(float angleX, float angleY, float angleZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return rotateXYZ_mulAdd(angleX, angleY, angleZ);
+        float _t0 = 0.5f * angleX;
+        float _t1 = 0.5f * angleY;
+        float _t2 = 0.5f * angleZ;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.cosWithSin(_t1);
+        float _t6 = Math.sinWithCos(_t1);
+        float _t7 = Math.sinWithCos(_t2);
+        float _t8 = Math.cosWithSin(_t2);
+        float _t15 = java.lang.Math.fma(this.rY, _t3, this.rZ * _t4);
+        float _t16 = java.lang.Math.fma(this.rX, _t3, this.rW * _t4);
+        float _t17 = java.lang.Math.fma(this.rW, _t3, -(this.rX * _t4));
+        float _t18 = java.lang.Math.fma(this.rZ, _t3, -(this.rY * _t4));
+        float _t25 = java.lang.Math.fma(_t15, _t5, _t17 * _t6);
+        float _t26 = java.lang.Math.fma(_t16, _t6, _t18 * _t5);
+        float _t27 = java.lang.Math.fma(_t16, _t5, _t18 * -_t6);
+        float _t28 = java.lang.Math.fma(_t17, _t5, _t15 * -_t6);
+        return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(_t25, _t7, _t27 * _t8), java.lang.Math.fma(_t25, _t8, _t27 * -_t7), java.lang.Math.fma(_t26, _t8, _t28 * _t7), java.lang.Math.fma(_t28, _t8, _t26 * -_t7), this.sX, this.sY, this.sZ);
+    }
+
+    /** {@code rotateXYZ} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform rotateXYZ_mulAdd(float angleX, float angleY, float angleZ) {
+        float _t0 = 0.5f * angleX;
+        float _t1 = 0.5f * angleY;
+        float _t2 = 0.5f * angleZ;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.cosWithSin(_t1);
+        float _t6 = Math.sinWithCos(_t1);
+        float _t7 = Math.sinWithCos(_t2);
+        float _t8 = Math.cosWithSin(_t2);
+        float _t15 = this.rY * _t3 + this.rZ * _t4;
+        float _t16 = this.rX * _t3 + this.rW * _t4;
+        float _t17 = this.rW * _t3 - this.rX * _t4;
+        float _t18 = this.rZ * _t3 - this.rY * _t4;
+        float _t25 = _t15 * _t5 + _t17 * _t6;
+        float _t26 = _t16 * _t6 + _t18 * _t5;
+        float _t27 = _t16 * _t5 - _t18 * _t6;
+        float _t28 = _t17 * _t5 - _t15 * _t6;
+        return new FloatTransform(this.tX, this.tY, this.tZ, _t25 * _t7 + _t27 * _t8, _t25 * _t8 - _t27 * _t7, _t26 * _t8 + _t28 * _t7, _t28 * _t8 - _t26 * _t7, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Apply a rotation of {@code angleX}, {@code angleZ} and {@code angleY} radians about the X, Z
+     * and Y axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Rx * Rz * Ry}, so a vector is rotated about the fixed Y axis first,
+     * then Z, then X), to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleX the angle in radians to rotate about the X axis
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @return the resulting transform
+     */
+    public FloatTransform rotateXZY(float angleX, float angleZ, float angleY) {
+        if (!org.joml2.internal.FmaSwitch.ON) return rotateXZY_mulAdd(angleX, angleZ, angleY);
+        float _t0 = 0.5f * angleX;
+        float _t1 = 0.5f * angleZ;
+        float _t2 = 0.5f * angleY;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.cosWithSin(_t1);
+        float _t6 = Math.sinWithCos(_t1);
+        float _t7 = Math.cosWithSin(_t2);
+        float _t8 = Math.sinWithCos(_t2);
+        float _t15 = java.lang.Math.fma(this.rX, _t3, this.rW * _t4);
+        float _t16 = java.lang.Math.fma(this.rY, _t3, this.rZ * _t4);
+        float _t17 = java.lang.Math.fma(this.rZ, _t3, -(this.rY * _t4));
+        float _t18 = java.lang.Math.fma(this.rW, _t3, -(this.rX * _t4));
+        float _t25 = java.lang.Math.fma(_t15, _t5, _t16 * _t6);
+        float _t26 = java.lang.Math.fma(_t16, _t5, _t15 * -_t6);
+        float _t27 = java.lang.Math.fma(_t17, _t5, _t18 * _t6);
+        float _t28 = java.lang.Math.fma(_t18, _t5, _t17 * -_t6);
+        return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(_t25, _t7, _t27 * -_t8), java.lang.Math.fma(_t26, _t7, _t28 * _t8), java.lang.Math.fma(_t25, _t8, _t27 * _t7), java.lang.Math.fma(_t28, _t7, _t26 * -_t8), this.sX, this.sY, this.sZ);
+    }
+
+    /** {@code rotateXZY} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform rotateXZY_mulAdd(float angleX, float angleZ, float angleY) {
+        float _t0 = 0.5f * angleX;
+        float _t1 = 0.5f * angleZ;
+        float _t2 = 0.5f * angleY;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.cosWithSin(_t1);
+        float _t6 = Math.sinWithCos(_t1);
+        float _t7 = Math.cosWithSin(_t2);
+        float _t8 = Math.sinWithCos(_t2);
+        float _t15 = this.rX * _t3 + this.rW * _t4;
+        float _t16 = this.rY * _t3 + this.rZ * _t4;
+        float _t17 = this.rZ * _t3 - this.rY * _t4;
+        float _t18 = this.rW * _t3 - this.rX * _t4;
+        float _t25 = _t15 * _t5 + _t16 * _t6;
+        float _t26 = _t16 * _t5 - _t15 * _t6;
+        float _t27 = _t17 * _t5 + _t18 * _t6;
+        float _t28 = _t18 * _t5 - _t17 * _t6;
+        return new FloatTransform(this.tX, this.tY, this.tZ, _t25 * _t7 - _t27 * _t8, _t26 * _t7 + _t28 * _t8, _t25 * _t8 + _t27 * _t7, _t28 * _t7 - _t26 * _t8, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Apply a rotation of {@code angle} radians about the Y axis to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angle the angle in radians
+     * @return the resulting transform
+     */
+    public FloatTransform rotateY(float angle) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angle;
+            float _t1 = Math.cosWithSin(_t0);
+            float _t2 = Math.sinWithCos(_t0);
+            return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(this.rX, _t1, -(this.rZ * _t2)), java.lang.Math.fma(this.rY, _t1, this.rW * _t2), java.lang.Math.fma(this.rX, _t2, this.rZ * _t1), java.lang.Math.fma(this.rW, _t1, -(this.rY * _t2)), this.sX, this.sY, this.sZ);
+        } else {
+            float _t0 = 0.5f * angle;
+            float _t1 = Math.cosWithSin(_t0);
+            float _t2 = Math.sinWithCos(_t0);
+            return new FloatTransform(this.tX, this.tY, this.tZ, this.rX * _t1 - this.rZ * _t2, this.rY * _t1 + this.rW * _t2, this.rX * _t2 + this.rZ * _t1, this.rW * _t1 - this.rY * _t2, this.sX, this.sY, this.sZ);
+        }
+    }
+
+    /**
+     * Apply a rotation of {@code angleY}, {@code angleX} and {@code angleZ} radians about the Y, X
+     * and Z axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Ry * Rx * Rz}, so a vector is rotated about the fixed Z axis first,
+     * then X, then Y), to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @param angleX the angle in radians to rotate about the X axis
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @return the resulting transform
+     */
+    public FloatTransform rotateYXZ(float angleY, float angleX, float angleZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return rotateYXZ_mulAdd(angleY, angleX, angleZ);
+        float _t0 = 0.5f * angleY;
+        float _t1 = 0.5f * angleX;
+        float _t2 = 0.5f * angleZ;
+        float _t3 = Math.sinWithCos(_t0);
+        float _t4 = Math.cosWithSin(_t0);
+        float _t5 = Math.sinWithCos(_t1);
+        float _t6 = Math.cosWithSin(_t1);
+        float _t7 = Math.sinWithCos(_t2);
+        float _t8 = Math.cosWithSin(_t2);
+        float _t15 = java.lang.Math.fma(this.rX, _t3, this.rZ * _t4);
+        float _t16 = java.lang.Math.fma(this.rY, _t4, this.rW * _t3);
+        float _t17 = java.lang.Math.fma(this.rX, _t4, -(this.rZ * _t3));
+        float _t18 = java.lang.Math.fma(this.rW, _t4, -(this.rY * _t3));
+        float _t25 = java.lang.Math.fma(_t15, _t5, _t16 * _t6);
+        float _t26 = java.lang.Math.fma(_t15, _t6, _t16 * -_t5);
+        float _t27 = java.lang.Math.fma(_t17, _t6, _t18 * _t5);
+        float _t28 = java.lang.Math.fma(_t18, _t6, _t17 * -_t5);
+        return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(_t25, _t7, _t27 * _t8), java.lang.Math.fma(_t25, _t8, _t27 * -_t7), java.lang.Math.fma(_t26, _t8, _t28 * _t7), java.lang.Math.fma(_t28, _t8, _t26 * -_t7), this.sX, this.sY, this.sZ);
+    }
+
+    /** {@code rotateYXZ} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform rotateYXZ_mulAdd(float angleY, float angleX, float angleZ) {
+        float _t0 = 0.5f * angleY;
+        float _t1 = 0.5f * angleX;
+        float _t2 = 0.5f * angleZ;
+        float _t3 = Math.sinWithCos(_t0);
+        float _t4 = Math.cosWithSin(_t0);
+        float _t5 = Math.sinWithCos(_t1);
+        float _t6 = Math.cosWithSin(_t1);
+        float _t7 = Math.sinWithCos(_t2);
+        float _t8 = Math.cosWithSin(_t2);
+        float _t15 = this.rX * _t3 + this.rZ * _t4;
+        float _t16 = this.rY * _t4 + this.rW * _t3;
+        float _t17 = this.rX * _t4 - this.rZ * _t3;
+        float _t18 = this.rW * _t4 - this.rY * _t3;
+        float _t25 = _t15 * _t5 + _t16 * _t6;
+        float _t26 = _t15 * _t6 - _t16 * _t5;
+        float _t27 = _t17 * _t6 + _t18 * _t5;
+        float _t28 = _t18 * _t6 - _t17 * _t5;
+        return new FloatTransform(this.tX, this.tY, this.tZ, _t25 * _t7 + _t27 * _t8, _t25 * _t8 - _t27 * _t7, _t26 * _t8 + _t28 * _t7, _t28 * _t8 - _t26 * _t7, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Apply a rotation of {@code angleY}, {@code angleZ} and {@code angleX} radians about the Y, Z
+     * and X axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Ry * Rz * Rx}, so a vector is rotated about the fixed X axis first,
+     * then Z, then Y), to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @param angleX the angle in radians to rotate about the X axis
+     * @return the resulting transform
+     */
+    public FloatTransform rotateYZX(float angleY, float angleZ, float angleX) {
+        if (!org.joml2.internal.FmaSwitch.ON) return rotateYZX_mulAdd(angleY, angleZ, angleX);
+        float _t0 = 0.5f * angleY;
+        float _t1 = 0.5f * angleZ;
+        float _t2 = 0.5f * angleX;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.sinWithCos(_t1);
+        float _t6 = Math.cosWithSin(_t1);
+        float _t7 = Math.cosWithSin(_t2);
+        float _t8 = Math.sinWithCos(_t2);
+        float _t15 = java.lang.Math.fma(this.rY, _t3, this.rW * _t4);
+        float _t16 = java.lang.Math.fma(this.rX, _t4, this.rZ * _t3);
+        float _t17 = java.lang.Math.fma(this.rX, _t3, -(this.rZ * _t4));
+        float _t18 = java.lang.Math.fma(this.rW, _t3, -(this.rY * _t4));
+        float _t25 = java.lang.Math.fma(_t15, _t5, _t17 * _t6);
+        float _t26 = java.lang.Math.fma(_t16, _t6, _t18 * _t5);
+        float _t27 = java.lang.Math.fma(_t18, _t6, _t16 * -_t5);
+        float _t28 = java.lang.Math.fma(_t15, _t6, _t17 * -_t5);
+        return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(_t25, _t7, _t27 * _t8), java.lang.Math.fma(_t26, _t8, _t28 * _t7), java.lang.Math.fma(_t26, _t7, _t28 * -_t8), java.lang.Math.fma(_t27, _t7, _t25 * -_t8), this.sX, this.sY, this.sZ);
+    }
+
+    /** {@code rotateYZX} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform rotateYZX_mulAdd(float angleY, float angleZ, float angleX) {
+        float _t0 = 0.5f * angleY;
+        float _t1 = 0.5f * angleZ;
+        float _t2 = 0.5f * angleX;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.sinWithCos(_t1);
+        float _t6 = Math.cosWithSin(_t1);
+        float _t7 = Math.cosWithSin(_t2);
+        float _t8 = Math.sinWithCos(_t2);
+        float _t15 = this.rY * _t3 + this.rW * _t4;
+        float _t16 = this.rX * _t4 + this.rZ * _t3;
+        float _t17 = this.rX * _t3 - this.rZ * _t4;
+        float _t18 = this.rW * _t3 - this.rY * _t4;
+        float _t25 = _t15 * _t5 + _t17 * _t6;
+        float _t26 = _t16 * _t6 + _t18 * _t5;
+        float _t27 = _t18 * _t6 - _t16 * _t5;
+        float _t28 = _t15 * _t6 - _t17 * _t5;
+        return new FloatTransform(this.tX, this.tY, this.tZ, _t25 * _t7 + _t27 * _t8, _t26 * _t8 + _t28 * _t7, _t26 * _t7 - _t28 * _t8, _t27 * _t7 - _t25 * _t8, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Apply a rotation of {@code angle} radians about the Z axis to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angle the angle in radians
+     * @return the resulting transform
+     */
+    public FloatTransform rotateZ(float angle) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t0 = 0.5f * angle;
+            float _t1 = Math.cosWithSin(_t0);
+            float _t2 = Math.sinWithCos(_t0);
+            return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(this.rX, _t1, this.rY * _t2), java.lang.Math.fma(this.rY, _t1, -(this.rX * _t2)), java.lang.Math.fma(this.rZ, _t1, this.rW * _t2), java.lang.Math.fma(this.rW, _t1, -(this.rZ * _t2)), this.sX, this.sY, this.sZ);
+        } else {
+            float _t0 = 0.5f * angle;
+            float _t1 = Math.cosWithSin(_t0);
+            float _t2 = Math.sinWithCos(_t0);
+            return new FloatTransform(this.tX, this.tY, this.tZ, this.rX * _t1 + this.rY * _t2, this.rY * _t1 - this.rX * _t2, this.rZ * _t1 + this.rW * _t2, this.rW * _t1 - this.rZ * _t2, this.sX, this.sY, this.sZ);
+        }
+    }
+
+    /**
+     * Apply a rotation of {@code angleZ}, {@code angleX} and {@code angleY} radians about the Z, X
+     * and Y axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Rz * Rx * Ry}, so a vector is rotated about the fixed Y axis first,
+     * then X, then Z), to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @param angleX the angle in radians to rotate about the X axis
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @return the resulting transform
+     */
+    public FloatTransform rotateZXY(float angleZ, float angleX, float angleY) {
+        if (!org.joml2.internal.FmaSwitch.ON) return rotateZXY_mulAdd(angleZ, angleX, angleY);
+        float _t0 = 0.5f * angleZ;
+        float _t1 = 0.5f * angleX;
+        float _t2 = 0.5f * angleY;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.cosWithSin(_t1);
+        float _t6 = Math.sinWithCos(_t1);
+        float _t7 = Math.cosWithSin(_t2);
+        float _t8 = Math.sinWithCos(_t2);
+        float _t15 = java.lang.Math.fma(this.rX, _t3, this.rY * _t4);
+        float _t16 = java.lang.Math.fma(this.rZ, _t3, this.rW * _t4);
+        float _t17 = java.lang.Math.fma(this.rW, _t3, -(this.rZ * _t4));
+        float _t18 = java.lang.Math.fma(this.rY, _t3, -(this.rX * _t4));
+        float _t25 = java.lang.Math.fma(_t15, _t5, _t17 * _t6);
+        float _t26 = java.lang.Math.fma(_t16, _t6, _t18 * _t5);
+        float _t27 = java.lang.Math.fma(_t16, _t5, _t18 * -_t6);
+        float _t28 = java.lang.Math.fma(_t17, _t5, _t15 * -_t6);
+        return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(_t25, _t7, _t27 * -_t8), java.lang.Math.fma(_t26, _t7, _t28 * _t8), java.lang.Math.fma(_t25, _t8, _t27 * _t7), java.lang.Math.fma(_t28, _t7, _t26 * -_t8), this.sX, this.sY, this.sZ);
+    }
+
+    /** {@code rotateZXY} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform rotateZXY_mulAdd(float angleZ, float angleX, float angleY) {
+        float _t0 = 0.5f * angleZ;
+        float _t1 = 0.5f * angleX;
+        float _t2 = 0.5f * angleY;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.cosWithSin(_t1);
+        float _t6 = Math.sinWithCos(_t1);
+        float _t7 = Math.cosWithSin(_t2);
+        float _t8 = Math.sinWithCos(_t2);
+        float _t15 = this.rX * _t3 + this.rY * _t4;
+        float _t16 = this.rZ * _t3 + this.rW * _t4;
+        float _t17 = this.rW * _t3 - this.rZ * _t4;
+        float _t18 = this.rY * _t3 - this.rX * _t4;
+        float _t25 = _t15 * _t5 + _t17 * _t6;
+        float _t26 = _t16 * _t6 + _t18 * _t5;
+        float _t27 = _t16 * _t5 - _t18 * _t6;
+        float _t28 = _t17 * _t5 - _t15 * _t6;
+        return new FloatTransform(this.tX, this.tY, this.tZ, _t25 * _t7 - _t27 * _t8, _t26 * _t7 + _t28 * _t8, _t25 * _t8 + _t27 * _t7, _t28 * _t7 - _t26 * _t8, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Apply a rotation of {@code angleZ}, {@code angleY} and {@code angleX} radians about the Z, Y
+     * and X axes, in that order (intrinsic rotations, each about the axes the previous ones turned:
+     * the matrix product {@code Rz * Ry * Rx}, so a vector is rotated about the fixed X axis first,
+     * then Y, then Z), to this transform.
+     * <p>
+     * The result is {@code M * R}, where {@code M} is this transform and {@code R} is the rotation.
+     * In {@code M * R * v}, {@code R} acts first.
+     * <p>
+     * A transform carries no shear, so this composition is exact only for a uniform scale: under a
+     * non-uniform scale the shear the product would have is dropped, and applying the result to a
+     * point is then not the same as applying the operands one after the other (likewise
+     * {@code invert()} composes with {@code this} to the identity but is not the pointwise inverse;
+     * {@code transformPositionInverse} is).
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param angleZ the angle in radians to rotate about the Z axis
+     * @param angleY the angle in radians to rotate about the Y axis
+     * @param angleX the angle in radians to rotate about the X axis
+     * @return the resulting transform
+     */
+    public FloatTransform rotateZYX(float angleZ, float angleY, float angleX) {
+        if (!org.joml2.internal.FmaSwitch.ON) return rotateZYX_mulAdd(angleZ, angleY, angleX);
+        float _t0 = 0.5f * angleZ;
+        float _t1 = 0.5f * angleY;
+        float _t2 = 0.5f * angleX;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.cosWithSin(_t1);
+        float _t6 = Math.sinWithCos(_t1);
+        float _t7 = Math.cosWithSin(_t2);
+        float _t8 = Math.sinWithCos(_t2);
+        float _t15 = java.lang.Math.fma(this.rX, _t3, this.rY * _t4);
+        float _t16 = java.lang.Math.fma(this.rZ, _t3, this.rW * _t4);
+        float _t17 = java.lang.Math.fma(this.rW, _t3, -(this.rZ * _t4));
+        float _t18 = java.lang.Math.fma(this.rY, _t3, -(this.rX * _t4));
+        float _t25 = java.lang.Math.fma(_t15, _t6, _t16 * _t5);
+        float _t26 = java.lang.Math.fma(_t15, _t5, _t16 * -_t6);
+        float _t27 = java.lang.Math.fma(_t18, _t5, _t17 * _t6);
+        float _t28 = java.lang.Math.fma(_t17, _t5, _t18 * -_t6);
+        return new FloatTransform(this.tX, this.tY, this.tZ, java.lang.Math.fma(_t26, _t7, _t28 * _t8), java.lang.Math.fma(_t25, _t8, _t27 * _t7), java.lang.Math.fma(_t25, _t7, _t27 * -_t8), java.lang.Math.fma(_t28, _t7, _t26 * -_t8), this.sX, this.sY, this.sZ);
+    }
+
+    /** {@code rotateZYX} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform rotateZYX_mulAdd(float angleZ, float angleY, float angleX) {
+        float _t0 = 0.5f * angleZ;
+        float _t1 = 0.5f * angleY;
+        float _t2 = 0.5f * angleX;
+        float _t3 = Math.cosWithSin(_t0);
+        float _t4 = Math.sinWithCos(_t0);
+        float _t5 = Math.cosWithSin(_t1);
+        float _t6 = Math.sinWithCos(_t1);
+        float _t7 = Math.cosWithSin(_t2);
+        float _t8 = Math.sinWithCos(_t2);
+        float _t15 = this.rX * _t3 + this.rY * _t4;
+        float _t16 = this.rZ * _t3 + this.rW * _t4;
+        float _t17 = this.rW * _t3 - this.rZ * _t4;
+        float _t18 = this.rY * _t3 - this.rX * _t4;
+        float _t25 = _t15 * _t6 + _t16 * _t5;
+        float _t26 = _t15 * _t5 - _t16 * _t6;
+        float _t27 = _t18 * _t5 + _t17 * _t6;
+        float _t28 = _t17 * _t5 - _t18 * _t6;
+        return new FloatTransform(this.tX, this.tY, this.tZ, _t26 * _t7 + _t28 * _t8, _t25 * _t8 + _t27 * _t7, _t25 * _t7 - _t27 * _t8, _t28 * _t7 - _t26 * _t8, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Apply a scaling by {@code scale} to this transform.
+     * <p>
+     * The result is {@code M * S}, where {@code M} is this transform and {@code S} is the scaling.
+     * In {@code M * S * v}, {@code S} acts first.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param scale the scale factors
+     * @return the resulting transform
+     */
+    public FloatTransform scale(Float3 scale) {
+        float scaleX = scale.x();
+        float scaleY = scale.y();
+        float scaleZ = scale.z();
+        return new FloatTransform(this.tX, this.tY, this.tZ, this.rX, this.rY, this.rZ, this.rW, scaleX * this.sX, scaleY * this.sY, scaleZ * this.sZ);
+    }
+
+    /**
+     * Apply a scaling by ({@code scaleX}, {@code scaleY}, {@code scaleZ}) to this transform.
+     * <p>
+     * The result is {@code M * S}, where {@code M} is this transform and {@code S} is the scaling.
+     * In {@code M * S * v}, {@code S} acts first.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param scaleX the {@code x} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @param scaleY the {@code y} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @param scaleZ the {@code z} component of the vector {@code (scaleX, scaleY, scaleZ)}
+     * @return the resulting transform
+     */
+    public FloatTransform scale(float scaleX, float scaleY, float scaleZ) {
+        return new FloatTransform(this.tX, this.tY, this.tZ, this.rX, this.rY, this.rZ, this.rW, scaleX * this.sX, scaleY * this.sY, scaleZ * this.sZ);
+    }
+
+    /**
+     * Apply a scaling by {@code scale} to this transform.
+     * <p>
+     * The result is {@code M * S}, where {@code M} is this transform and {@code S} is the scaling.
+     * In {@code M * S * v}, {@code S} acts first.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param scale the scale factor
+     * @return the resulting transform
+     */
+    public FloatTransform scale(float scale) {
+        return new FloatTransform(this.tX, this.tY, this.tZ, this.rX, this.rY, this.rZ, this.rW, scale * this.sX, scale * this.sY, scale * this.sZ);
+    }
+
+    /**
+     * Apply a translation by {@code translation} to this transform.
+     * <p>
+     * The result is {@code M * T}, where {@code M} is this transform and {@code T} is the
+     * translation. In {@code M * T * v}, {@code T} acts first.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param translation the translation offsets
+     * @return the resulting transform
+     */
+    public FloatTransform translate(Float3 translation) {
+        float translationX = translation.x();
+        float translationY = translation.y();
+        float translationZ = translation.z();
+        if (!org.joml2.internal.FmaSwitch.ON) return translate_mulAdd(translationX, translationY, translationZ);
+        float _t0 = this.sY * translationY;
+        float _t1 = this.sX * translationX;
+        float _t2 = this.sZ * translationZ;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rY * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rZ, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rY, _t2, -(this.rZ * _t0));
+        return new FloatTransform(java.lang.Math.fma(this.rY, _t12, java.lang.Math.fma(-this.rZ, _t13, java.lang.Math.fma(this.rW, _t14, java.lang.Math.fma(this.sX, translationX, this.tX)))), java.lang.Math.fma(this.rZ, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, java.lang.Math.fma(this.sY, translationY, this.tY)))), java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rY, _t14, java.lang.Math.fma(this.rW, _t12, java.lang.Math.fma(this.sZ, translationZ, this.tZ)))), this.rX, this.rY, this.rZ, this.rW, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Apply a translation by ({@code translationX}, {@code translationY}, {@code translationZ}) to
+     * this transform.
+     * <p>
+     * The result is {@code M * T}, where {@code M} is this transform and {@code T} is the
+     * translation. In {@code M * T * v}, {@code T} acts first.
+     * <p>
+     * Valid input: the package defaults apply.
+     *
+     * @param translationX the {@code x} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationY the {@code y} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @param translationZ the {@code z} component of the vector
+     *        {@code (translationX, translationY, translationZ)}
+     * @return the resulting transform
+     */
+    public FloatTransform translate(float translationX, float translationY, float translationZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return translate_mulAdd(translationX, translationY, translationZ);
+        float _t0 = this.sY * translationY;
+        float _t1 = this.sX * translationX;
+        float _t2 = this.sZ * translationZ;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rY * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rZ, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rY, _t2, -(this.rZ * _t0));
+        return new FloatTransform(java.lang.Math.fma(this.rY, _t12, java.lang.Math.fma(-this.rZ, _t13, java.lang.Math.fma(this.rW, _t14, java.lang.Math.fma(this.sX, translationX, this.tX)))), java.lang.Math.fma(this.rZ, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, java.lang.Math.fma(this.sY, translationY, this.tY)))), java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rY, _t14, java.lang.Math.fma(this.rW, _t12, java.lang.Math.fma(this.sZ, translationZ, this.tZ)))), this.rX, this.rY, this.rZ, this.rW, this.sX, this.sY, this.sZ);
+    }
+
+    /** {@code translate} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private FloatTransform translate_mulAdd(float translationX, float translationY, float translationZ) {
+        float _t0 = this.sY * translationY;
+        float _t1 = this.sX * translationX;
+        float _t2 = this.sZ * translationZ;
+        float _t12 = 2.0f * (this.rX * _t0 - this.rY * _t1);
+        float _t13 = 2.0f * (this.rZ * _t1 - this.rX * _t2);
+        float _t14 = 2.0f * (this.rY * _t2 - this.rZ * _t0);
+        return new FloatTransform(this.rY * _t12 + (this.rW * _t14 + (this.sX * translationX + this.tX) - this.rZ * _t13), this.rZ * _t14 + (this.rW * _t13 + (this.sY * translationY + this.tY) - this.rX * _t12), this.rX * _t13 + (this.rW * _t12 + (this.sZ * translationZ + this.tZ) - this.rY * _t14), this.rX, this.rY, this.rZ, this.rW, this.sX, this.sY, this.sZ);
+    }
+
+    /**
+     * Transform {@code v} by this transform.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param v the vector to transform
+     * @return the resulting vector
+     */
+    public Float3 transform(Float3 v) {
+        float vX = v.x();
+        float vY = v.y();
+        float vZ = v.z();
+        if (!org.joml2.internal.FmaSwitch.ON) return transform_mulAdd(vX, vY, vZ);
+        float _t0 = this.sY * vY;
+        float _t1 = this.sX * vX;
+        float _t2 = this.sZ * vZ;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rY * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rZ, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rY, _t2, -(this.rZ * _t0));
+        return new Float3(java.lang.Math.fma(this.rY, _t12, java.lang.Math.fma(-this.rZ, _t13, java.lang.Math.fma(this.rW, _t14, java.lang.Math.fma(this.sX, vX, this.tX)))), java.lang.Math.fma(this.rZ, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, java.lang.Math.fma(this.sY, vY, this.tY)))), java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rY, _t14, java.lang.Math.fma(this.rW, _t12, java.lang.Math.fma(this.sZ, vZ, this.tZ)))));
+    }
+
+    /**
+     * Transform ({@code vX}, {@code vY}, {@code vZ}) by this transform.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param vX the {@code x} component of the vector {@code (vX, vY, vZ)}
+     * @param vY the {@code y} component of the vector {@code (vX, vY, vZ)}
+     * @param vZ the {@code z} component of the vector {@code (vX, vY, vZ)}
+     * @return the resulting vector
+     */
+    public Float3 transform(float vX, float vY, float vZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return transform_mulAdd(vX, vY, vZ);
+        float _t0 = this.sY * vY;
+        float _t1 = this.sX * vX;
+        float _t2 = this.sZ * vZ;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rY * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rZ, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rY, _t2, -(this.rZ * _t0));
+        return new Float3(java.lang.Math.fma(this.rY, _t12, java.lang.Math.fma(-this.rZ, _t13, java.lang.Math.fma(this.rW, _t14, java.lang.Math.fma(this.sX, vX, this.tX)))), java.lang.Math.fma(this.rZ, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, java.lang.Math.fma(this.sY, vY, this.tY)))), java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rY, _t14, java.lang.Math.fma(this.rW, _t12, java.lang.Math.fma(this.sZ, vZ, this.tZ)))));
+    }
+
+    /** {@code transform} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 transform_mulAdd(float vX, float vY, float vZ) {
+        float _t0 = this.sY * vY;
+        float _t1 = this.sX * vX;
+        float _t2 = this.sZ * vZ;
+        float _t12 = 2.0f * (this.rX * _t0 - this.rY * _t1);
+        float _t13 = 2.0f * (this.rZ * _t1 - this.rX * _t2);
+        float _t14 = 2.0f * (this.rY * _t2 - this.rZ * _t0);
+        return new Float3(this.rY * _t12 + (this.rW * _t14 + (this.sX * vX + this.tX) - this.rZ * _t13), this.rZ * _t14 + (this.rW * _t13 + (this.sY * vY + this.tY) - this.rX * _t12), this.rX * _t13 + (this.rW * _t12 + (this.sZ * vZ + this.tZ) - this.rY * _t14));
+    }
+
+    /**
+     * Transform the direction by the rotation part of this transform, ignoring translation and
+     * scale.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param v the direction to transform
+     * @return the resulting vector
+     */
+    public Float3 transformDirection(Float3 v) {
+        return transformDirection(v.x(), v.y(), v.z());
+    }
+
+    /**
+     * Transform the direction by the rotation part of this transform, ignoring translation and
+     * scale.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param vX the {@code x} component of the vector {@code (vX, vY, vZ)}
+     * @param vY the {@code y} component of the vector {@code (vX, vY, vZ)}
+     * @param vZ the {@code z} component of the vector {@code (vX, vY, vZ)}
+     * @return the resulting vector
+     */
+    public Float3 transformDirection(float vX, float vY, float vZ) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t9 = 2.0f * java.lang.Math.fma(this.rX, vY, -(this.rY * vX));
+            float _t10 = 2.0f * java.lang.Math.fma(this.rZ, vX, -(this.rX * vZ));
+            float _t11 = 2.0f * java.lang.Math.fma(this.rY, vZ, -(this.rZ * vY));
+            return new Float3(java.lang.Math.fma(this.rY, _t9, java.lang.Math.fma(-this.rZ, _t10, java.lang.Math.fma(this.rW, _t11, vX))), java.lang.Math.fma(this.rZ, _t11, java.lang.Math.fma(-this.rX, _t9, java.lang.Math.fma(this.rW, _t10, vY))), java.lang.Math.fma(this.rX, _t10, java.lang.Math.fma(-this.rY, _t11, java.lang.Math.fma(this.rW, _t9, vZ))));
+        } else {
+            float _t9 = 2.0f * (this.rX * vY - this.rY * vX);
+            float _t10 = 2.0f * (this.rZ * vX - this.rX * vZ);
+            float _t11 = 2.0f * (this.rY * vZ - this.rZ * vY);
+            return new Float3(this.rY * _t9 + (this.rW * _t11 + vX - this.rZ * _t10), this.rZ * _t11 + (this.rW * _t10 + vY - this.rX * _t9), this.rX * _t10 + (this.rW * _t9 + vZ - this.rY * _t11));
+        }
+    }
+
+    /**
+     * Transform the given direction by the inverse of this transform's rotation (world to local),
+     * ignoring translation and scale, without materializing {@code invert()}.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param v the direction to transform
+     * @return the resulting vector
+     */
+    public Float3 transformDirectionInverse(Float3 v) {
+        return transformDirectionInverse(v.x(), v.y(), v.z());
+    }
+
+    /**
+     * Transform the given direction by the inverse of this transform's rotation (world to local),
+     * ignoring translation and scale, without materializing {@code invert()}.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param vX the {@code x} component of the vector {@code (vX, vY, vZ)}
+     * @param vY the {@code y} component of the vector {@code (vX, vY, vZ)}
+     * @param vZ the {@code z} component of the vector {@code (vX, vY, vZ)}
+     * @return the resulting vector
+     */
+    public Float3 transformDirectionInverse(float vX, float vY, float vZ) {
+        if (org.joml2.internal.FmaSwitch.ON) {
+            float _t9 = 2.0f * java.lang.Math.fma(this.rX, vZ, -(this.rZ * vX));
+            float _t10 = 2.0f * java.lang.Math.fma(this.rY, vX, -(this.rX * vY));
+            float _t11 = 2.0f * java.lang.Math.fma(this.rZ, vY, -(this.rY * vZ));
+            return new Float3(java.lang.Math.fma(this.rZ, _t9, java.lang.Math.fma(-this.rY, _t10, java.lang.Math.fma(this.rW, _t11, vX))), java.lang.Math.fma(this.rX, _t10, java.lang.Math.fma(-this.rZ, _t11, java.lang.Math.fma(this.rW, _t9, vY))), java.lang.Math.fma(this.rY, _t11, java.lang.Math.fma(-this.rX, _t9, java.lang.Math.fma(this.rW, _t10, vZ))));
+        } else {
+            float _t9 = 2.0f * (this.rX * vZ - this.rZ * vX);
+            float _t10 = 2.0f * (this.rY * vX - this.rX * vY);
+            float _t11 = 2.0f * (this.rZ * vY - this.rY * vZ);
+            return new Float3(this.rZ * _t9 + (this.rW * _t11 + vX - this.rY * _t10), this.rX * _t10 + (this.rW * _t9 + vY - this.rZ * _t11), this.rY * _t11 + (this.rW * _t10 + vZ - this.rX * _t9));
+        }
+    }
+
+    /**
+     * Transform {@code p} by the inverse of this transform.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @param p the position to transform
+     * @return the resulting vector
+     */
+    public Float3 transformInverse(Float3 p) {
+        float pX = p.x();
+        float pY = p.y();
+        float pZ = p.z();
+        if (!org.joml2.internal.FmaSwitch.ON) return transformInverse_mulAdd(pX, pY, pZ);
+        float _t0 = pZ - this.tZ;
+        float _t1 = pX - this.tX;
+        float _t2 = pY - this.tY;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rZ * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rY, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rZ, _t2, -(this.rY * _t0));
+        return new Float3(java.lang.Math.fma(this.rZ, _t12, java.lang.Math.fma(-this.rY, _t13, java.lang.Math.fma(this.rW, _t14, _t1))) / this.sX, java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rZ, _t14, java.lang.Math.fma(this.rW, _t12, _t2))) / this.sY, java.lang.Math.fma(this.rY, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, _t0))) / this.sZ);
+    }
+
+    /**
+     * Transform ({@code pX}, {@code pY}, {@code pZ}) by the inverse of this transform.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @param pX the {@code x} component of the vector {@code (pX, pY, pZ)}
+     * @param pY the {@code y} component of the vector {@code (pX, pY, pZ)}
+     * @param pZ the {@code z} component of the vector {@code (pX, pY, pZ)}
+     * @return the resulting vector
+     */
+    public Float3 transformInverse(float pX, float pY, float pZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return transformInverse_mulAdd(pX, pY, pZ);
+        float _t0 = pZ - this.tZ;
+        float _t1 = pX - this.tX;
+        float _t2 = pY - this.tY;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rZ * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rY, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rZ, _t2, -(this.rY * _t0));
+        return new Float3(java.lang.Math.fma(this.rZ, _t12, java.lang.Math.fma(-this.rY, _t13, java.lang.Math.fma(this.rW, _t14, _t1))) / this.sX, java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rZ, _t14, java.lang.Math.fma(this.rW, _t12, _t2))) / this.sY, java.lang.Math.fma(this.rY, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, _t0))) / this.sZ);
+    }
+
+    /** {@code transformInverse} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 transformInverse_mulAdd(float pX, float pY, float pZ) {
+        float _t0 = pZ - this.tZ;
+        float _t1 = pX - this.tX;
+        float _t2 = pY - this.tY;
+        float _t12 = 2.0f * (this.rX * _t0 - this.rZ * _t1);
+        float _t13 = 2.0f * (this.rY * _t1 - this.rX * _t2);
+        float _t14 = 2.0f * (this.rZ * _t2 - this.rY * _t0);
+        return new Float3((this.rZ * _t12 + (this.rW * _t14 + _t1 - this.rY * _t13)) / this.sX, (this.rX * _t13 + (this.rW * _t12 + _t2 - this.rZ * _t14)) / this.sY, (this.rY * _t14 + (this.rW * _t13 + _t0 - this.rX * _t12)) / this.sZ);
+    }
+
+    /**
+     * Transform the position by this transform, treating it as a point with an implicit
+     * {@code w = 1}.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param v the position to transform
+     * @return the resulting vector
+     */
+    public Float3 transformPosition(Float3 v) {
+        return transform(v);
+    }
+
+    /**
+     * Transform the position by this transform, treating it as a point with an implicit
+     * {@code w = 1}.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param vX the {@code x} component of the vector {@code (vX, vY, vZ)}
+     * @param vY the {@code y} component of the vector {@code (vX, vY, vZ)}
+     * @param vZ the {@code z} component of the vector {@code (vX, vY, vZ)}
+     * @return the resulting vector
+     */
+    public Float3 transformPosition(float vX, float vY, float vZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return transform_mulAdd(vX, vY, vZ);
+        float _t0 = this.sY * vY;
+        float _t1 = this.sX * vX;
+        float _t2 = this.sZ * vZ;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rY * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rZ, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rY, _t2, -(this.rZ * _t0));
+        return new Float3(java.lang.Math.fma(this.rY, _t12, java.lang.Math.fma(-this.rZ, _t13, java.lang.Math.fma(this.rW, _t14, java.lang.Math.fma(this.sX, vX, this.tX)))), java.lang.Math.fma(this.rZ, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, java.lang.Math.fma(this.sY, vY, this.tY)))), java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rY, _t14, java.lang.Math.fma(this.rW, _t12, java.lang.Math.fma(this.sZ, vZ, this.tZ)))));
+    }
+
+    /**
+     * Transform the given position by the inverse of this transform (world to local), without
+     * materializing {@code invert()}.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @param p the position to transform
+     * @return the resulting vector
+     */
+    public Float3 transformPositionInverse(Float3 p) {
+        return transformInverse(p);
+    }
+
+    /**
+     * Transform the given position by the inverse of this transform (world to local), without
+     * materializing {@code invert()}.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @param pX the {@code x} component of the vector {@code (pX, pY, pZ)}
+     * @param pY the {@code y} component of the vector {@code (pX, pY, pZ)}
+     * @param pZ the {@code z} component of the vector {@code (pX, pY, pZ)}
+     * @return the resulting vector
+     */
+    public Float3 transformPositionInverse(float pX, float pY, float pZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return transformInverse_mulAdd(pX, pY, pZ);
+        float _t0 = pZ - this.tZ;
+        float _t1 = pX - this.tX;
+        float _t2 = pY - this.tY;
+        float _t12 = 2.0f * java.lang.Math.fma(this.rX, _t0, -(this.rZ * _t1));
+        float _t13 = 2.0f * java.lang.Math.fma(this.rY, _t1, -(this.rX * _t2));
+        float _t14 = 2.0f * java.lang.Math.fma(this.rZ, _t2, -(this.rY * _t0));
+        return new Float3(java.lang.Math.fma(this.rZ, _t12, java.lang.Math.fma(-this.rY, _t13, java.lang.Math.fma(this.rW, _t14, _t1))) / this.sX, java.lang.Math.fma(this.rX, _t13, java.lang.Math.fma(-this.rZ, _t14, java.lang.Math.fma(this.rW, _t12, _t2))) / this.sY, java.lang.Math.fma(this.rY, _t14, java.lang.Math.fma(-this.rX, _t12, java.lang.Math.fma(this.rW, _t13, _t0))) / this.sZ);
+    }
+
+    /**
+     * Transform the given vector by the linear part of this transform, i.e. apply its scale and
+     * rotation but not its translation.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param v the vector to transform
+     * @return the resulting vector
+     */
+    public Float3 transformVector(Float3 v) {
+        float vX = v.x();
+        float vY = v.y();
+        float vZ = v.z();
+        if (!org.joml2.internal.FmaSwitch.ON) return transformVector_mulAdd(vX, vY, vZ);
+        float _t3 = this.sY * vY;
+        float _t4 = this.sX * vX;
+        float _t5 = this.sZ * vZ;
+        float _t15 = 2.0f * java.lang.Math.fma(this.rX, _t3, -(this.rY * _t4));
+        float _t16 = 2.0f * java.lang.Math.fma(this.rZ, _t4, -(this.rX * _t5));
+        float _t17 = 2.0f * java.lang.Math.fma(this.rY, _t5, -(this.rZ * _t3));
+        return new Float3(java.lang.Math.fma(this.rY, _t15, java.lang.Math.fma(-this.rZ, _t16, java.lang.Math.fma(this.rW, _t17, _t4))), java.lang.Math.fma(this.rZ, _t17, java.lang.Math.fma(-this.rX, _t15, java.lang.Math.fma(this.rW, _t16, _t3))), java.lang.Math.fma(this.rX, _t16, java.lang.Math.fma(-this.rY, _t17, java.lang.Math.fma(this.rW, _t15, _t5))));
+    }
+
+    /**
+     * Transform the given vector by the linear part of this transform, i.e. apply its scale and
+     * rotation but not its translation.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length.
+     *
+     * @param vX the {@code x} component of the vector {@code (vX, vY, vZ)}
+     * @param vY the {@code y} component of the vector {@code (vX, vY, vZ)}
+     * @param vZ the {@code z} component of the vector {@code (vX, vY, vZ)}
+     * @return the resulting vector
+     */
+    public Float3 transformVector(float vX, float vY, float vZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return transformVector_mulAdd(vX, vY, vZ);
+        float _t3 = this.sY * vY;
+        float _t4 = this.sX * vX;
+        float _t5 = this.sZ * vZ;
+        float _t15 = 2.0f * java.lang.Math.fma(this.rX, _t3, -(this.rY * _t4));
+        float _t16 = 2.0f * java.lang.Math.fma(this.rZ, _t4, -(this.rX * _t5));
+        float _t17 = 2.0f * java.lang.Math.fma(this.rY, _t5, -(this.rZ * _t3));
+        return new Float3(java.lang.Math.fma(this.rY, _t15, java.lang.Math.fma(-this.rZ, _t16, java.lang.Math.fma(this.rW, _t17, _t4))), java.lang.Math.fma(this.rZ, _t17, java.lang.Math.fma(-this.rX, _t15, java.lang.Math.fma(this.rW, _t16, _t3))), java.lang.Math.fma(this.rX, _t16, java.lang.Math.fma(-this.rY, _t17, java.lang.Math.fma(this.rW, _t15, _t5))));
+    }
+
+    /** {@code transformVector} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 transformVector_mulAdd(float vX, float vY, float vZ) {
+        float _t3 = this.sY * vY;
+        float _t4 = this.sX * vX;
+        float _t5 = this.sZ * vZ;
+        float _t15 = 2.0f * (this.rX * _t3 - this.rY * _t4);
+        float _t16 = 2.0f * (this.rZ * _t4 - this.rX * _t5);
+        float _t17 = 2.0f * (this.rY * _t5 - this.rZ * _t3);
+        return new Float3(this.rY * _t15 + (this.rW * _t17 + _t4 - this.rZ * _t16), this.rZ * _t17 + (this.rW * _t16 + _t3 - this.rX * _t15), this.rX * _t16 + (this.rW * _t15 + _t5 - this.rY * _t17));
+    }
+
+    /**
+     * Transform the given vector by the inverse of this transform's linear part (world to local),
+     * i.e. undo its rotation and scale but not its translation, without materializing
+     * {@code invert()}.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @param v the vector to transform
+     * @return the resulting vector
+     */
+    public Float3 transformVectorInverse(Float3 v) {
+        float vX = v.x();
+        float vY = v.y();
+        float vZ = v.z();
+        if (!org.joml2.internal.FmaSwitch.ON) return transformVectorInverse_mulAdd(vX, vY, vZ);
+        float _t9 = 2.0f * java.lang.Math.fma(this.rX, vZ, -(this.rZ * vX));
+        float _t10 = 2.0f * java.lang.Math.fma(this.rY, vX, -(this.rX * vY));
+        float _t11 = 2.0f * java.lang.Math.fma(this.rZ, vY, -(this.rY * vZ));
+        return new Float3(java.lang.Math.fma(this.rZ, _t9, java.lang.Math.fma(-this.rY, _t10, java.lang.Math.fma(this.rW, _t11, vX))) / this.sX, java.lang.Math.fma(this.rX, _t10, java.lang.Math.fma(-this.rZ, _t11, java.lang.Math.fma(this.rW, _t9, vY))) / this.sY, java.lang.Math.fma(this.rY, _t11, java.lang.Math.fma(-this.rX, _t9, java.lang.Math.fma(this.rW, _t10, vZ))) / this.sZ);
+    }
+
+    /**
+     * Transform the given vector by the inverse of this transform's linear part (world to local),
+     * i.e. undo its rotation and scale but not its translation, without materializing
+     * {@code invert()}.
+     * <p>
+     * Valid input: the rotation of this transform must have unit length; each component of the
+     * scale of this transform must be non-zero.
+     *
+     * @param vX the {@code x} component of the vector {@code (vX, vY, vZ)}
+     * @param vY the {@code y} component of the vector {@code (vX, vY, vZ)}
+     * @param vZ the {@code z} component of the vector {@code (vX, vY, vZ)}
+     * @return the resulting vector
+     */
+    public Float3 transformVectorInverse(float vX, float vY, float vZ) {
+        if (!org.joml2.internal.FmaSwitch.ON) return transformVectorInverse_mulAdd(vX, vY, vZ);
+        float _t9 = 2.0f * java.lang.Math.fma(this.rX, vZ, -(this.rZ * vX));
+        float _t10 = 2.0f * java.lang.Math.fma(this.rY, vX, -(this.rX * vY));
+        float _t11 = 2.0f * java.lang.Math.fma(this.rZ, vY, -(this.rY * vZ));
+        return new Float3(java.lang.Math.fma(this.rZ, _t9, java.lang.Math.fma(-this.rY, _t10, java.lang.Math.fma(this.rW, _t11, vX))) / this.sX, java.lang.Math.fma(this.rX, _t10, java.lang.Math.fma(-this.rZ, _t11, java.lang.Math.fma(this.rW, _t9, vY))) / this.sY, java.lang.Math.fma(this.rY, _t11, java.lang.Math.fma(-this.rX, _t9, java.lang.Math.fma(this.rW, _t10, vZ))) / this.sZ);
+    }
+
+    /** {@code transformVectorInverse} with plain multiply-adds ({@code joml.useFma}); reached only through it. */
+    private Float3 transformVectorInverse_mulAdd(float vX, float vY, float vZ) {
+        float _t9 = 2.0f * (this.rX * vZ - this.rZ * vX);
+        float _t10 = 2.0f * (this.rY * vX - this.rX * vY);
+        float _t11 = 2.0f * (this.rZ * vY - this.rY * vZ);
+        return new Float3((this.rZ * _t9 + (this.rW * _t11 + vX - this.rY * _t10)) / this.sX, (this.rX * _t10 + (this.rW * _t9 + vY - this.rZ * _t11)) / this.sY, (this.rY * _t11 + (this.rW * _t10 + vZ - this.rX * _t9)) / this.sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code tX} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code tX} component
+     */
+    public FloatTransform withTX(float v) {
+        return new FloatTransform(v, tY, tZ, rX, rY, rZ, rW, sX, sY, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code tY} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code tY} component
+     */
+    public FloatTransform withTY(float v) {
+        return new FloatTransform(tX, v, tZ, rX, rY, rZ, rW, sX, sY, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code tZ} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code tZ} component
+     */
+    public FloatTransform withTZ(float v) {
+        return new FloatTransform(tX, tY, v, rX, rY, rZ, rW, sX, sY, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code rX} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code rX} component
+     */
+    public FloatTransform withRX(float v) {
+        return new FloatTransform(tX, tY, tZ, v, rY, rZ, rW, sX, sY, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code rY} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code rY} component
+     */
+    public FloatTransform withRY(float v) {
+        return new FloatTransform(tX, tY, tZ, rX, v, rZ, rW, sX, sY, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code rZ} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code rZ} component
+     */
+    public FloatTransform withRZ(float v) {
+        return new FloatTransform(tX, tY, tZ, rX, rY, v, rW, sX, sY, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code rW} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code rW} component
+     */
+    public FloatTransform withRW(float v) {
+        return new FloatTransform(tX, tY, tZ, rX, rY, rZ, v, sX, sY, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code sX} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code sX} component
+     */
+    public FloatTransform withSX(float v) {
+        return new FloatTransform(tX, tY, tZ, rX, rY, rZ, rW, v, sY, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code sY} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code sY} component
+     */
+    public FloatTransform withSY(float v) {
+        return new FloatTransform(tX, tY, tZ, rX, rY, rZ, rW, sX, v, sZ);
+    }
+
+    /**
+     * {@return a copy with the {@code sZ} component replaced by {@code v}}
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param v the new value of the {@code sZ} component
+     */
+    public FloatTransform withSZ(float v) {
+        return new FloatTransform(tX, tY, tZ, rX, rY, rZ, rW, sX, sY, v);
+    }
+
+    @Override public String toString() {
+        return "FloatTransform(" + this.tX + ", " + this.tY + ", " + this.tZ + ", " + this.rX + ", " + this.rY + ", " + this.rZ + ", " + this.rW + ", " + this.sX + ", " + this.sY + ", " + this.sZ + ")";
+    }
+
+    @Override public boolean equals(@org.jspecify.annotations.Nullable Object obj) {
+        if (this == obj) return true;
+        if (!(obj instanceof FloatTransform)) return false;
+        FloatTransform o = (FloatTransform) obj;
+        return Float.floatToIntBits(tX) == Float.floatToIntBits(o.tX)
+            && Float.floatToIntBits(tY) == Float.floatToIntBits(o.tY)
+            && Float.floatToIntBits(tZ) == Float.floatToIntBits(o.tZ)
+            && Float.floatToIntBits(rX) == Float.floatToIntBits(o.rX)
+            && Float.floatToIntBits(rY) == Float.floatToIntBits(o.rY)
+            && Float.floatToIntBits(rZ) == Float.floatToIntBits(o.rZ)
+            && Float.floatToIntBits(rW) == Float.floatToIntBits(o.rW)
+            && Float.floatToIntBits(sX) == Float.floatToIntBits(o.sX)
+            && Float.floatToIntBits(sY) == Float.floatToIntBits(o.sY)
+            && Float.floatToIntBits(sZ) == Float.floatToIntBits(o.sZ);
+    }
+
+    @Override public int hashCode() {
+        int h = 1;
+        h = 31 * h + Float.floatToIntBits(tX);
+        h = 31 * h + Float.floatToIntBits(tY);
+        h = 31 * h + Float.floatToIntBits(tZ);
+        h = 31 * h + Float.floatToIntBits(rX);
+        h = 31 * h + Float.floatToIntBits(rY);
+        h = 31 * h + Float.floatToIntBits(rZ);
+        h = 31 * h + Float.floatToIntBits(rW);
+        h = 31 * h + Float.floatToIntBits(sX);
+        h = 31 * h + Float.floatToIntBits(sY);
+        h = 31 * h + Float.floatToIntBits(sZ);
+        return h;
+    }
+
+    /** {@return whether all components of this value are finite, i.e. neither NaN nor infinite} <p>Valid input: any value, including NaN and infinities. */
+    public boolean isFinite() {
+        return Float.isFinite(tX)
+            && Float.isFinite(tY)
+            && Float.isFinite(tZ)
+            && Float.isFinite(rX)
+            && Float.isFinite(rY)
+            && Float.isFinite(rZ)
+            && Float.isFinite(rW)
+            && Float.isFinite(sX)
+            && Float.isFinite(sY)
+            && Float.isFinite(sZ);
+    }
+
+    /** {@return whether any component of this value is NaN} <p>Valid input: any value, including NaN and infinities. */
+    public boolean isNaN() {
+        return Float.isNaN(tX)
+            || Float.isNaN(tY)
+            || Float.isNaN(tZ)
+            || Float.isNaN(rX)
+            || Float.isNaN(rY)
+            || Float.isNaN(rZ)
+            || Float.isNaN(rW)
+            || Float.isNaN(sX)
+            || Float.isNaN(sY)
+            || Float.isNaN(sZ);
+    }
+
+    /**
+     * Compare this value component-wise against {@code other}, allowing a difference of at
+     * most {@code epsilon} per component.
+     * <p>
+     * {@code equalsEpsilon} checks each component against the tolerance. A NaN never matches. Even
+     * equal infinities fail this test because {@code Inf - Inf} is NaN. An infinity matches a
+     * finite value only if {@code epsilon} is infinite.
+     * <p>
+     * Valid input: any value, including NaN and infinities.
+     *
+     * @param other the value to compare against
+     * @param epsilon the maximum allowed difference per component
+     * @return {@code true} if all components differ by at most {@code epsilon}, {@code false} otherwise
+     */
+    public boolean equalsEpsilon(FloatTransform other, float epsilon) {
+        return java.lang.Math.abs(tX - other.tX) <= epsilon
+            && java.lang.Math.abs(tY - other.tY) <= epsilon
+            && java.lang.Math.abs(tZ - other.tZ) <= epsilon
+            && java.lang.Math.abs(rX - other.rX) <= epsilon
+            && java.lang.Math.abs(rY - other.rY) <= epsilon
+            && java.lang.Math.abs(rZ - other.rZ) <= epsilon
+            && java.lang.Math.abs(rW - other.rW) <= epsilon
+            && java.lang.Math.abs(sX - other.sX) <= epsilon
+            && java.lang.Math.abs(sY - other.sY) <= epsilon
+            && java.lang.Math.abs(sZ - other.sZ) <= epsilon;
+    }
+
+    /** Store/load dispatch targets, picked on the first store/load (see {@code Joml.storeLoadBackend()}). */
+    private static final class StoreLoad {
+        static final FloatTransformBbOps BB_OPS = Joml.storeLoadBackend() == StoreLoadBackend.UNSAFE
+            ? new FloatTransformBbOpsUnsafe()
+            : new FloatTransformBbOpsApi();
+        static final FloatTransformRawOps RAW_OPS = Joml.storeLoadBackend() == StoreLoadBackend.UNSAFE
+            ? new FloatTransformRawOpsUnsafe()
+            : new FloatTransformRawOpsApi();
+    }
+
+    /**
+     * Store the elements into the given array, starting at the given offset.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code dest}.
+     *
+     * @param dest the destination array
+     * @param offset the start offset in the array, in elements
+     * @return dest
+     */
+    public float[] store(float[] dest, int offset) {
+        dest[offset] = this.tX;
+        dest[offset + 1] = this.tY;
+        dest[offset + 2] = this.tZ;
+        dest[offset + 3] = this.rX;
+        dest[offset + 4] = this.rY;
+        dest[offset + 5] = this.rZ;
+        dest[offset + 6] = this.rW;
+        dest[offset + 7] = this.sX;
+        dest[offset + 8] = this.sY;
+        dest[offset + 9] = this.sZ;
+        return dest;
+    }
+
+    /**
+     * Store the elements into the given array.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code dest}.
+     *
+     * @param dest the destination array
+     * @return dest
+     */
+    public float[] store(float[] dest) { return store(dest, 0); }
+
+    /**
+     * Load the elements from the given array, starting at the given offset.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code src}.
+     *
+     * @param src the source array
+     * @param offset the start offset in the array, in elements
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform load(float[] src, int offset) {
+        float _c0 = src[offset];
+        float _c1 = src[offset + 1];
+        float _c2 = src[offset + 2];
+        float _c3 = src[offset + 3];
+        float _c4 = src[offset + 4];
+        float _c5 = src[offset + 5];
+        float _c6 = src[offset + 6];
+        float _c7 = src[offset + 7];
+        float _c8 = src[offset + 8];
+        float _c9 = src[offset + 9];
+        return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+    }
+
+    /**
+     * Load the elements from the given array.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code src}.
+     *
+     * @param src the source array
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform load(float[] src) { return load(src, 0); }
+
+    /**
+     * Store the elements into the given buffer, starting at its current position (the position is
+     * not modified).
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param buf the destination buffer
+     * @return buf
+     */
+    public FloatBuffer store(FloatBuffer buf) {
+        return StoreLoad.BB_OPS.storeAbsolute(this, buf.position(), buf);
+    }
+
+    /**
+     * Store the elements into the given buffer, starting at the given absolute index (the position
+     * is not used or modified).
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param index the absolute element index in the buffer
+     * @param buf the destination buffer
+     * @return buf
+     */
+    public FloatBuffer storeAbsolute(int index, FloatBuffer buf) {
+        return StoreLoad.BB_OPS.storeAbsolute(this, index, buf);
+    }
+
+    /**
+     * Store the elements into the given buffer, starting at its current position and advancing the
+     * position accordingly.
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param buf the destination buffer
+     * @return buf
+     * @throws java.nio.BufferOverflowException if less remains in the buffer than the position
+     *        advances over; nothing is written and the position is unchanged
+     */
+    public FloatBuffer storeRelative(FloatBuffer buf) {
+        if (buf.remaining() < 10) throw new java.nio.BufferOverflowException();
+        int pos = buf.position();
+        StoreLoad.BB_OPS.storeAbsolute(this, pos, buf);
+        buf.position(pos + 10);
+        return buf;
+    }
+
+    /**
+     * Load the elements from the given buffer, starting at its current position (the position is
+     * not modified).
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param buf the source buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform load(FloatBuffer buf) {
+        return StoreLoad.BB_OPS.loadAbsolute(buf.position(), buf);
+    }
+
+    /**
+     * Load the elements from the given buffer, starting at the given absolute index (the position
+     * is not used or modified).
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param index the absolute element index in the buffer
+     * @param buf the source buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform loadAbsolute(int index, FloatBuffer buf) {
+        return StoreLoad.BB_OPS.loadAbsolute(index, buf);
+    }
+
+    /**
+     * Load the elements from the given buffer, starting at its current position and advancing the
+     * position accordingly.
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param buf the source buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     * @throws java.nio.BufferUnderflowException if less remains in the buffer than the position
+     *        advances over; nothing is loaded and the position is unchanged
+     */
+    public static FloatTransform loadRelative(FloatBuffer buf) {
+        if (buf.remaining() < 10) throw new java.nio.BufferUnderflowException();
+        int pos = buf.position();
+        FloatTransform r = StoreLoad.BB_OPS.loadAbsolute(pos, buf);
+        buf.position(pos + 10);
+        return r;
+    }
+
+    /**
+     * Store the elements into the given byte buffer, starting at its current position (the position
+     * is not modified).
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param buf the destination byte buffer
+     * @return buf
+     */
+    public ByteBuffer store(ByteBuffer buf) {
+        return StoreLoad.BB_OPS.storeAbsolute(this, buf.position(), buf);
+    }
+
+    /**
+     * Store the elements into the given byte buffer, starting at the given absolute index (the
+     * position is not used or modified).
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param index the absolute byte index in the byte buffer
+     * @param buf the destination byte buffer
+     * @return buf
+     */
+    public ByteBuffer storeAbsolute(int index, ByteBuffer buf) {
+        return StoreLoad.BB_OPS.storeAbsolute(this, index, buf);
+    }
+
+    /**
+     * Store the elements into the given byte buffer, starting at its current position and advancing
+     * the position accordingly.
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param buf the destination byte buffer
+     * @return buf
+     * @throws java.nio.BufferOverflowException if less remains in the byte buffer than the position
+     *        advances over; nothing is written and the position is unchanged
+     */
+    public ByteBuffer storeRelative(ByteBuffer buf) {
+        if (buf.remaining() < 40) throw new java.nio.BufferOverflowException();
+        int pos = buf.position();
+        StoreLoad.BB_OPS.storeAbsolute(this, pos, buf);
+        buf.position(pos + 40);
+        return buf;
+    }
+
+    /**
+     * Load the elements from the given byte buffer, starting at its current position (the position
+     * is not modified).
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param buf the source byte buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform load(ByteBuffer buf) {
+        return StoreLoad.BB_OPS.loadAbsolute(buf.position(), buf);
+    }
+
+    /**
+     * Load the elements from the given byte buffer, starting at the given absolute index (the
+     * position is not used or modified).
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param index the absolute byte index in the byte buffer
+     * @param buf the source byte buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform loadAbsolute(int index, ByteBuffer buf) {
+        return StoreLoad.BB_OPS.loadAbsolute(index, buf);
+    }
+
+    /**
+     * Load the elements from the given byte buffer, starting at its current position and advancing
+     * the position accordingly.
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param buf the source byte buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     * @throws java.nio.BufferUnderflowException if less remains in the byte buffer than the
+     *        position advances over; nothing is loaded and the position is unchanged
+     */
+    public static FloatTransform loadRelative(ByteBuffer buf) {
+        if (buf.remaining() < 40) throw new java.nio.BufferUnderflowException();
+        int pos = buf.position();
+        FloatTransform r = StoreLoad.BB_OPS.loadAbsolute(pos, buf);
+        buf.position(pos + 40);
+        return r;
+    }
+
+    /**
+     * Store the elements into the given raw memory address. No bounds or liveness checks are
+     * performed.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the memory at {@code address} must be
+     * writable for all the elements.
+     *
+     * @param address the raw memory address
+     * @return this
+     * @throws UnsupportedOperationException if the API store/load backend is active (JDK 9 / JDK 17
+     *        variants only)
+     */
+    public FloatTransform storeUnsafe(long address) {
+        return StoreLoad.RAW_OPS.storeUnsafe(this, address);
+    }
+
+    /**
+     * Load the elements from the given raw memory address. No bounds or liveness checks are
+     * performed.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the memory at {@code address} must be
+     * readable for all the elements.
+     *
+     * @param address the raw memory address
+     * @return a new {@code FloatTransform} holding the loaded elements
+     * @throws UnsupportedOperationException if the API store/load backend is active (JDK 9 / JDK 17
+     *        variants only)
+     */
+    public static FloatTransform loadUnsafe(long address) {
+        return StoreLoad.RAW_OPS.loadUnsafe(address);
+    }
+
+    /**
+     * Store the elements into the given array, converting each element to {@code double}, starting
+     * at the given offset.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code dest}.
+     *
+     * @param dest the destination array
+     * @param offset the start offset in the array, in elements
+     * @return dest
+     */
+    public double[] store(double[] dest, int offset) {
+        dest[offset] = this.tX;
+        dest[offset + 1] = this.tY;
+        dest[offset + 2] = this.tZ;
+        dest[offset + 3] = this.rX;
+        dest[offset + 4] = this.rY;
+        dest[offset + 5] = this.rZ;
+        dest[offset + 6] = this.rW;
+        dest[offset + 7] = this.sX;
+        dest[offset + 8] = this.sY;
+        dest[offset + 9] = this.sZ;
+        return dest;
+    }
+
+    /**
+     * Store the elements into the given array, converting each element to {@code double}.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code dest}.
+     *
+     * @param dest the destination array
+     * @return dest
+     */
+    public double[] store(double[] dest) { return store(dest, 0); }
+
+    /**
+     * Load the elements from the given array, converting each element from {@code double}, starting
+     * at the given offset.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code src}.
+     *
+     * @param src the source array
+     * @param offset the start offset in the array, in elements
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform load(double[] src, int offset) {
+        float _c0 = (float) src[offset];
+        float _c1 = (float) src[offset + 1];
+        float _c2 = (float) src[offset + 2];
+        float _c3 = (float) src[offset + 3];
+        float _c4 = (float) src[offset + 4];
+        float _c5 = (float) src[offset + 5];
+        float _c6 = (float) src[offset + 6];
+        float _c7 = (float) src[offset + 7];
+        float _c8 = (float) src[offset + 8];
+        float _c9 = (float) src[offset + 9];
+        return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+    }
+
+    /**
+     * Load the elements from the given array, converting each element from {@code double}.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code src}.
+     *
+     * @param src the source array
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform load(double[] src) { return load(src, 0); }
+
+    /**
+     * Store the elements into the given buffer, converting each element to {@code double}, starting
+     * at its current position (the position is not modified).
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param buf the destination buffer
+     * @return buf
+     */
+    public DoubleBuffer store(DoubleBuffer buf) {
+        return StoreLoad.BB_OPS.storeAbsolute(this, buf.position(), buf);
+    }
+
+    /**
+     * Store the elements into the given buffer, converting each element to {@code double}, starting
+     * at the given absolute index (the position is not used or modified).
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param index the absolute element index in the buffer
+     * @param buf the destination buffer
+     * @return buf
+     */
+    public DoubleBuffer storeAbsolute(int index, DoubleBuffer buf) {
+        return StoreLoad.BB_OPS.storeAbsolute(this, index, buf);
+    }
+
+    /**
+     * Store the elements into the given buffer, converting each element to {@code double}, starting
+     * at its current position and advancing the position accordingly.
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param buf the destination buffer
+     * @return buf
+     * @throws java.nio.BufferOverflowException if less remains in the buffer than the position
+     *        advances over; nothing is written and the position is unchanged
+     */
+    public DoubleBuffer storeRelative(DoubleBuffer buf) {
+        if (buf.remaining() < 10) throw new java.nio.BufferOverflowException();
+        int pos = buf.position();
+        StoreLoad.BB_OPS.storeAbsolute(this, pos, buf);
+        buf.position(pos + 10);
+        return buf;
+    }
+
+    /**
+     * Load the elements from the given buffer, converting each element from {@code double},
+     * starting at its current position (the position is not modified).
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param buf the source buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform load(DoubleBuffer buf) {
+        return StoreLoad.BB_OPS.loadAbsolute(buf.position(), buf);
+    }
+
+    /**
+     * Load the elements from the given buffer, converting each element from {@code double},
+     * starting at the given absolute index (the position is not used or modified).
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param index the absolute element index in the buffer
+     * @param buf the source buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform loadAbsolute(int index, DoubleBuffer buf) {
+        return StoreLoad.BB_OPS.loadAbsolute(index, buf);
+    }
+
+    /**
+     * Load the elements from the given buffer, converting each element from {@code double},
+     * starting at its current position and advancing the position accordingly.
+     * <p>
+     * With the UNSAFE backend, a direct buffer in native byte order takes the fast path; any other
+     * byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param buf the source buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     * @throws java.nio.BufferUnderflowException if less remains in the buffer than the position
+     *        advances over; nothing is loaded and the position is unchanged
+     */
+    public static FloatTransform loadRelative(DoubleBuffer buf) {
+        if (buf.remaining() < 10) throw new java.nio.BufferUnderflowException();
+        int pos = buf.position();
+        FloatTransform r = StoreLoad.BB_OPS.loadAbsolute(pos, buf);
+        buf.position(pos + 10);
+        return r;
+    }
+
+    /**
+     * Store the elements into the given byte buffer, converting each element to {@code double},
+     * starting at its current position (the position is not modified).
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param buf the destination byte buffer
+     * @return buf
+     */
+    public ByteBuffer storeDouble(ByteBuffer buf) {
+        return StoreLoad.BB_OPS.storeDoubleAbsolute(this, buf.position(), buf);
+    }
+
+    /**
+     * Store the elements into the given byte buffer, converting each element to {@code double},
+     * starting at the given absolute index (the position is not used or modified).
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param index the absolute byte index in the byte buffer
+     * @param buf the destination byte buffer
+     * @return buf
+     */
+    public ByteBuffer storeDoubleAbsolute(int index, ByteBuffer buf) {
+        return StoreLoad.BB_OPS.storeDoubleAbsolute(this, index, buf);
+    }
+
+    /**
+     * Store the elements into the given byte buffer, converting each element to {@code double},
+     * starting at its current position and advancing the position accordingly.
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements written must lie within
+     * {@code buf}.
+     *
+     * @param buf the destination byte buffer
+     * @return buf
+     * @throws java.nio.BufferOverflowException if less remains in the byte buffer than the position
+     *        advances over; nothing is written and the position is unchanged
+     */
+    public ByteBuffer storeDoubleRelative(ByteBuffer buf) {
+        if (buf.remaining() < 80) throw new java.nio.BufferOverflowException();
+        int pos = buf.position();
+        StoreLoad.BB_OPS.storeDoubleAbsolute(this, pos, buf);
+        buf.position(pos + 80);
+        return buf;
+    }
+
+    /**
+     * Load the elements from the given byte buffer, converting each element from {@code double},
+     * starting at its current position (the position is not modified).
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param buf the source byte buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform loadDouble(ByteBuffer buf) {
+        return StoreLoad.BB_OPS.loadDoubleAbsolute(buf.position(), buf);
+    }
+
+    /**
+     * Load the elements from the given byte buffer, converting each element from {@code double},
+     * starting at the given absolute index (the position is not used or modified).
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param index the absolute byte index in the byte buffer
+     * @param buf the source byte buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     */
+    public static FloatTransform loadDoubleAbsolute(int index, ByteBuffer buf) {
+        return StoreLoad.BB_OPS.loadDoubleAbsolute(index, buf);
+    }
+
+    /**
+     * Load the elements from the given byte buffer, converting each element from {@code double},
+     * starting at its current position and advancing the position accordingly.
+     * <p>
+     * With the UNSAFE backend, a direct or heap buffer in native byte order takes the fast path;
+     * any other byte order is honoured through the slower API path.
+     * <p>
+     * With the UNSAFE backend, offsets into direct buffers and native-order heap
+     * {@code ByteBuffer}s are not bounds-checked; the API backend goes through the buffer's own
+     * {@code get}/{@code put} methods and performs the standard checks.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the elements read must lie within
+     * {@code buf}.
+     *
+     * @param buf the source byte buffer
+     * @return a new {@code FloatTransform} holding the loaded elements
+     * @throws java.nio.BufferUnderflowException if less remains in the byte buffer than the
+     *        position advances over; nothing is loaded and the position is unchanged
+     */
+    public static FloatTransform loadDoubleRelative(ByteBuffer buf) {
+        if (buf.remaining() < 80) throw new java.nio.BufferUnderflowException();
+        int pos = buf.position();
+        FloatTransform r = StoreLoad.BB_OPS.loadDoubleAbsolute(pos, buf);
+        buf.position(pos + 80);
+        return r;
+    }
+
+    /**
+     * Store the elements into the given raw memory address, converting each element to
+     * {@code double}. No bounds or liveness checks are performed.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the memory at {@code address} must be
+     * writable for all the elements.
+     *
+     * @param address the raw memory address
+     * @return this
+     * @throws UnsupportedOperationException if the API store/load backend is active (JDK 9 / JDK 17
+     *        variants only)
+     */
+    public FloatTransform storeDoubleUnsafe(long address) {
+        return StoreLoad.RAW_OPS.storeDoubleUnsafe(this, address);
+    }
+
+    /**
+     * Load the elements from the given raw memory address, converting each element from
+     * {@code double}. No bounds or liveness checks are performed.
+     * <p>
+     * Valid input: any value, including NaN and infinities; the memory at {@code address} must be
+     * readable for all the elements.
+     *
+     * @param address the raw memory address
+     * @return a new {@code FloatTransform} holding the loaded elements
+     * @throws UnsupportedOperationException if the API store/load backend is active (JDK 9 / JDK 17
+     *        variants only)
+     */
+    public static FloatTransform loadDoubleUnsafe(long address) {
+        return StoreLoad.RAW_OPS.loadDoubleUnsafe(address);
+    }
+
+    /**
+     * The power of two that brings max(|a|, |b|, |c|) into [1, 2), from the largest exponent
+     * field: multiplying by it is exact. Clamped to [2^-126, 2^126], so zero and subnormal
+     * values scale up without overflow and the largest floats land in [2, 4).
+     */
+    private static float unitScale(float a, float b, float c) {
+        int e = java.lang.Math.max(java.lang.Math.max(Float.floatToRawIntBits(a) & 0x7F800000,
+                Float.floatToRawIntBits(b) & 0x7F800000), Float.floatToRawIntBits(c) & 0x7F800000);
+        return Float.intBitsToFloat(0x7F000000 - java.lang.Math.min(java.lang.Math.max(e, 0x00800000), 0x7E800000));
+    }
+
+    /**
+     * The power of two that brings max(|a|, |b|, |c|) into [1, 2), from the largest exponent
+     * field: multiplying by it is exact. Clamped to [2^-1022, 2^1022], so zero and subnormal
+     * values scale up without overflow and the largest doubles land in [2, 4).
+     */
+    private static double unitScale(double a, double b, double c) {
+        long e = java.lang.Math.max(java.lang.Math.max(Double.doubleToRawLongBits(a) & 0x7FF0000000000000L,
+                Double.doubleToRawLongBits(b) & 0x7FF0000000000000L), Double.doubleToRawLongBits(c) & 0x7FF0000000000000L);
+        return Double.longBitsToDouble(0x7FE0000000000000L
+                - java.lang.Math.min(java.lang.Math.max(e, 0x0010000000000000L), 0x7FD0000000000000L));
+    }
+
+    private abstract static class FloatTransformBbOps {
+        public abstract FloatBuffer storeAbsolute(FloatTransform self, int index, FloatBuffer buf);
+        public abstract FloatTransform loadAbsolute(int index, FloatBuffer buf);
+        public abstract ByteBuffer storeAbsolute(FloatTransform self, int index, ByteBuffer buf);
+        public abstract FloatTransform loadAbsolute(int index, ByteBuffer buf);
+        public abstract DoubleBuffer storeAbsolute(FloatTransform self, int index, DoubleBuffer buf);
+        public abstract FloatTransform loadAbsolute(int index, DoubleBuffer buf);
+        public abstract ByteBuffer storeDoubleAbsolute(FloatTransform self, int index, ByteBuffer buf);
+        public abstract FloatTransform loadDoubleAbsolute(int index, ByteBuffer buf);
+    }
+
+    private static final class FloatTransformBbOpsApi extends FloatTransformBbOps {
+        public FloatBuffer storeAbsolute(FloatTransform self, int index, FloatBuffer buf) {
+            buf.put(index, self.tX);
+            buf.put(index + 1, self.tY);
+            buf.put(index + 2, self.tZ);
+            buf.put(index + 3, self.rX);
+            buf.put(index + 4, self.rY);
+            buf.put(index + 5, self.rZ);
+            buf.put(index + 6, self.rW);
+            buf.put(index + 7, self.sX);
+            buf.put(index + 8, self.sY);
+            buf.put(index + 9, self.sZ);
+            return buf;
+        }
+
+        public FloatTransform loadAbsolute(int index, FloatBuffer buf) {
+            float _c0 = buf.get(index);
+            float _c1 = buf.get(index + 1);
+            float _c2 = buf.get(index + 2);
+            float _c3 = buf.get(index + 3);
+            float _c4 = buf.get(index + 4);
+            float _c5 = buf.get(index + 5);
+            float _c6 = buf.get(index + 6);
+            float _c7 = buf.get(index + 7);
+            float _c8 = buf.get(index + 8);
+            float _c9 = buf.get(index + 9);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public ByteBuffer storeAbsolute(FloatTransform self, int index, ByteBuffer buf) {
+            buf.putFloat(index, self.tX);
+            buf.putFloat(index + 4, self.tY);
+            buf.putFloat(index + 8, self.tZ);
+            buf.putFloat(index + 12, self.rX);
+            buf.putFloat(index + 16, self.rY);
+            buf.putFloat(index + 20, self.rZ);
+            buf.putFloat(index + 24, self.rW);
+            buf.putFloat(index + 28, self.sX);
+            buf.putFloat(index + 32, self.sY);
+            buf.putFloat(index + 36, self.sZ);
+            return buf;
+        }
+
+        public FloatTransform loadAbsolute(int index, ByteBuffer buf) {
+            float _c0 = buf.getFloat(index);
+            float _c1 = buf.getFloat(index + 4);
+            float _c2 = buf.getFloat(index + 8);
+            float _c3 = buf.getFloat(index + 12);
+            float _c4 = buf.getFloat(index + 16);
+            float _c5 = buf.getFloat(index + 20);
+            float _c6 = buf.getFloat(index + 24);
+            float _c7 = buf.getFloat(index + 28);
+            float _c8 = buf.getFloat(index + 32);
+            float _c9 = buf.getFloat(index + 36);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public DoubleBuffer storeAbsolute(FloatTransform self, int index, DoubleBuffer buf) {
+            buf.put(index, self.tX);
+            buf.put(index + 1, self.tY);
+            buf.put(index + 2, self.tZ);
+            buf.put(index + 3, self.rX);
+            buf.put(index + 4, self.rY);
+            buf.put(index + 5, self.rZ);
+            buf.put(index + 6, self.rW);
+            buf.put(index + 7, self.sX);
+            buf.put(index + 8, self.sY);
+            buf.put(index + 9, self.sZ);
+            return buf;
+        }
+
+        public FloatTransform loadAbsolute(int index, DoubleBuffer buf) {
+            float _c0 = (float) buf.get(index);
+            float _c1 = (float) buf.get(index + 1);
+            float _c2 = (float) buf.get(index + 2);
+            float _c3 = (float) buf.get(index + 3);
+            float _c4 = (float) buf.get(index + 4);
+            float _c5 = (float) buf.get(index + 5);
+            float _c6 = (float) buf.get(index + 6);
+            float _c7 = (float) buf.get(index + 7);
+            float _c8 = (float) buf.get(index + 8);
+            float _c9 = (float) buf.get(index + 9);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public ByteBuffer storeDoubleAbsolute(FloatTransform self, int index, ByteBuffer buf) {
+            buf.putDouble(index, self.tX);
+            buf.putDouble(index + 8, self.tY);
+            buf.putDouble(index + 16, self.tZ);
+            buf.putDouble(index + 24, self.rX);
+            buf.putDouble(index + 32, self.rY);
+            buf.putDouble(index + 40, self.rZ);
+            buf.putDouble(index + 48, self.rW);
+            buf.putDouble(index + 56, self.sX);
+            buf.putDouble(index + 64, self.sY);
+            buf.putDouble(index + 72, self.sZ);
+            return buf;
+        }
+
+        public FloatTransform loadDoubleAbsolute(int index, ByteBuffer buf) {
+            float _c0 = (float) buf.getDouble(index);
+            float _c1 = (float) buf.getDouble(index + 8);
+            float _c2 = (float) buf.getDouble(index + 16);
+            float _c3 = (float) buf.getDouble(index + 24);
+            float _c4 = (float) buf.getDouble(index + 32);
+            float _c5 = (float) buf.getDouble(index + 40);
+            float _c6 = (float) buf.getDouble(index + 48);
+            float _c7 = (float) buf.getDouble(index + 56);
+            float _c8 = (float) buf.getDouble(index + 64);
+            float _c9 = (float) buf.getDouble(index + 72);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+    }
+
+    private static final class FloatTransformBbOpsUnsafe extends FloatTransformBbOps {
+        private static final FloatTransformBbOpsApi API = new FloatTransformBbOpsApi();
+
+        public FloatBuffer storeAbsolute(FloatTransform self, int index, FloatBuffer buf) {
+            if (!buf.isDirect() || buf.isReadOnly() || buf.order() != ByteOrder.nativeOrder()) return API.storeAbsolute(self, index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index * 4L;
+            _U.putFloat(address, self.tX);
+            _U.putFloat(address + 4L, self.tY);
+            _U.putFloat(address + 8L, self.tZ);
+            _U.putFloat(address + 12L, self.rX);
+            _U.putFloat(address + 16L, self.rY);
+            _U.putFloat(address + 20L, self.rZ);
+            _U.putFloat(address + 24L, self.rW);
+            _U.putFloat(address + 28L, self.sX);
+            _U.putFloat(address + 32L, self.sY);
+            _U.putFloat(address + 36L, self.sZ);
+            return buf;
+        }
+
+        public FloatTransform loadAbsolute(int index, FloatBuffer buf) {
+            if (!buf.isDirect() || buf.order() != ByteOrder.nativeOrder()) return API.loadAbsolute(index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index * 4L;
+            float _c0 = _U.getFloat(address);
+            float _c1 = _U.getFloat(address + 4L);
+            float _c2 = _U.getFloat(address + 8L);
+            float _c3 = _U.getFloat(address + 12L);
+            float _c4 = _U.getFloat(address + 16L);
+            float _c5 = _U.getFloat(address + 20L);
+            float _c6 = _U.getFloat(address + 24L);
+            float _c7 = _U.getFloat(address + 28L);
+            float _c8 = _U.getFloat(address + 32L);
+            float _c9 = _U.getFloat(address + 36L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public ByteBuffer storeAbsolute(FloatTransform self, int index, ByteBuffer buf) {
+            if (!buf.isDirect() || buf.isReadOnly() || buf.order() != ByteOrder.nativeOrder()) return storeAbsoluteElse(self, index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index;
+            _U.putFloat(address, self.tX);
+            _U.putFloat(address + 4L, self.tY);
+            _U.putFloat(address + 8L, self.tZ);
+            _U.putFloat(address + 12L, self.rX);
+            _U.putFloat(address + 16L, self.rY);
+            _U.putFloat(address + 20L, self.rZ);
+            _U.putFloat(address + 24L, self.rW);
+            _U.putFloat(address + 28L, self.sX);
+            _U.putFloat(address + 32L, self.sY);
+            _U.putFloat(address + 36L, self.sZ);
+            return buf;
+        }
+
+        private static ByteBuffer storeAbsoluteElse(FloatTransform self, int index, ByteBuffer buf) {
+            byte[] bytes = buf.isDirect() || buf.isReadOnly() || buf.order() != ByteOrder.nativeOrder() ? null : UnsafeCopy.heapBytes(buf);
+            if (bytes == null) return API.storeAbsolute(self, index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index;
+            _U.putFloat(bytes, address, self.tX);
+            _U.putFloat(bytes, address + 4L, self.tY);
+            _U.putFloat(bytes, address + 8L, self.tZ);
+            _U.putFloat(bytes, address + 12L, self.rX);
+            _U.putFloat(bytes, address + 16L, self.rY);
+            _U.putFloat(bytes, address + 20L, self.rZ);
+            _U.putFloat(bytes, address + 24L, self.rW);
+            _U.putFloat(bytes, address + 28L, self.sX);
+            _U.putFloat(bytes, address + 32L, self.sY);
+            _U.putFloat(bytes, address + 36L, self.sZ);
+            return buf;
+        }
+
+        public FloatTransform loadAbsolute(int index, ByteBuffer buf) {
+            if (!buf.isDirect() || buf.order() != ByteOrder.nativeOrder()) return loadAbsoluteElse(index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index;
+            float _c0 = _U.getFloat(address);
+            float _c1 = _U.getFloat(address + 4L);
+            float _c2 = _U.getFloat(address + 8L);
+            float _c3 = _U.getFloat(address + 12L);
+            float _c4 = _U.getFloat(address + 16L);
+            float _c5 = _U.getFloat(address + 20L);
+            float _c6 = _U.getFloat(address + 24L);
+            float _c7 = _U.getFloat(address + 28L);
+            float _c8 = _U.getFloat(address + 32L);
+            float _c9 = _U.getFloat(address + 36L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        private static FloatTransform loadAbsoluteElse(int index, ByteBuffer buf) {
+            byte[] bytes = buf.isDirect() || buf.order() != ByteOrder.nativeOrder() ? null : UnsafeCopy.heapBytes(buf);
+            if (bytes == null) return API.loadAbsolute(index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index;
+            float _c0 = _U.getFloat(bytes, address);
+            float _c1 = _U.getFloat(bytes, address + 4L);
+            float _c2 = _U.getFloat(bytes, address + 8L);
+            float _c3 = _U.getFloat(bytes, address + 12L);
+            float _c4 = _U.getFloat(bytes, address + 16L);
+            float _c5 = _U.getFloat(bytes, address + 20L);
+            float _c6 = _U.getFloat(bytes, address + 24L);
+            float _c7 = _U.getFloat(bytes, address + 28L);
+            float _c8 = _U.getFloat(bytes, address + 32L);
+            float _c9 = _U.getFloat(bytes, address + 36L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public DoubleBuffer storeAbsolute(FloatTransform self, int index, DoubleBuffer buf) {
+            if (!buf.isDirect() || buf.isReadOnly() || buf.order() != ByteOrder.nativeOrder()) return API.storeAbsolute(self, index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index * 8L;
+            _U.putDouble(address, self.tX);
+            _U.putDouble(address + 8L, self.tY);
+            _U.putDouble(address + 16L, self.tZ);
+            _U.putDouble(address + 24L, self.rX);
+            _U.putDouble(address + 32L, self.rY);
+            _U.putDouble(address + 40L, self.rZ);
+            _U.putDouble(address + 48L, self.rW);
+            _U.putDouble(address + 56L, self.sX);
+            _U.putDouble(address + 64L, self.sY);
+            _U.putDouble(address + 72L, self.sZ);
+            return buf;
+        }
+
+        public FloatTransform loadAbsolute(int index, DoubleBuffer buf) {
+            if (!buf.isDirect() || buf.order() != ByteOrder.nativeOrder()) return API.loadAbsolute(index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index * 8L;
+            float _c0 = (float) _U.getDouble(address);
+            float _c1 = (float) _U.getDouble(address + 8L);
+            float _c2 = (float) _U.getDouble(address + 16L);
+            float _c3 = (float) _U.getDouble(address + 24L);
+            float _c4 = (float) _U.getDouble(address + 32L);
+            float _c5 = (float) _U.getDouble(address + 40L);
+            float _c6 = (float) _U.getDouble(address + 48L);
+            float _c7 = (float) _U.getDouble(address + 56L);
+            float _c8 = (float) _U.getDouble(address + 64L);
+            float _c9 = (float) _U.getDouble(address + 72L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public ByteBuffer storeDoubleAbsolute(FloatTransform self, int index, ByteBuffer buf) {
+            if (!buf.isDirect() || buf.isReadOnly() || buf.order() != ByteOrder.nativeOrder()) return storeDoubleAbsoluteElse(self, index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index;
+            _U.putDouble(address, self.tX);
+            _U.putDouble(address + 8L, self.tY);
+            _U.putDouble(address + 16L, self.tZ);
+            _U.putDouble(address + 24L, self.rX);
+            _U.putDouble(address + 32L, self.rY);
+            _U.putDouble(address + 40L, self.rZ);
+            _U.putDouble(address + 48L, self.rW);
+            _U.putDouble(address + 56L, self.sX);
+            _U.putDouble(address + 64L, self.sY);
+            _U.putDouble(address + 72L, self.sZ);
+            return buf;
+        }
+
+        private static ByteBuffer storeDoubleAbsoluteElse(FloatTransform self, int index, ByteBuffer buf) {
+            byte[] bytes = buf.isDirect() || buf.isReadOnly() || buf.order() != ByteOrder.nativeOrder() ? null : UnsafeCopy.heapBytes(buf);
+            if (bytes == null) return API.storeDoubleAbsolute(self, index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index;
+            _U.putDouble(bytes, address, self.tX);
+            _U.putDouble(bytes, address + 8L, self.tY);
+            _U.putDouble(bytes, address + 16L, self.tZ);
+            _U.putDouble(bytes, address + 24L, self.rX);
+            _U.putDouble(bytes, address + 32L, self.rY);
+            _U.putDouble(bytes, address + 40L, self.rZ);
+            _U.putDouble(bytes, address + 48L, self.rW);
+            _U.putDouble(bytes, address + 56L, self.sX);
+            _U.putDouble(bytes, address + 64L, self.sY);
+            _U.putDouble(bytes, address + 72L, self.sZ);
+            return buf;
+        }
+
+        public FloatTransform loadDoubleAbsolute(int index, ByteBuffer buf) {
+            if (!buf.isDirect() || buf.order() != ByteOrder.nativeOrder()) return loadDoubleAbsoluteElse(index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index;
+            float _c0 = (float) _U.getDouble(address);
+            float _c1 = (float) _U.getDouble(address + 8L);
+            float _c2 = (float) _U.getDouble(address + 16L);
+            float _c3 = (float) _U.getDouble(address + 24L);
+            float _c4 = (float) _U.getDouble(address + 32L);
+            float _c5 = (float) _U.getDouble(address + 40L);
+            float _c6 = (float) _U.getDouble(address + 48L);
+            float _c7 = (float) _U.getDouble(address + 56L);
+            float _c8 = (float) _U.getDouble(address + 64L);
+            float _c9 = (float) _U.getDouble(address + 72L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        private static FloatTransform loadDoubleAbsoluteElse(int index, ByteBuffer buf) {
+            byte[] bytes = buf.isDirect() || buf.order() != ByteOrder.nativeOrder() ? null : UnsafeCopy.heapBytes(buf);
+            if (bytes == null) return API.loadDoubleAbsolute(index, buf);
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            long address = _U.getLong(buf, UnsafeCopy.BB_ADDRESS_OFFSET) + index;
+            float _c0 = (float) _U.getDouble(bytes, address);
+            float _c1 = (float) _U.getDouble(bytes, address + 8L);
+            float _c2 = (float) _U.getDouble(bytes, address + 16L);
+            float _c3 = (float) _U.getDouble(bytes, address + 24L);
+            float _c4 = (float) _U.getDouble(bytes, address + 32L);
+            float _c5 = (float) _U.getDouble(bytes, address + 40L);
+            float _c6 = (float) _U.getDouble(bytes, address + 48L);
+            float _c7 = (float) _U.getDouble(bytes, address + 56L);
+            float _c8 = (float) _U.getDouble(bytes, address + 64L);
+            float _c9 = (float) _U.getDouble(bytes, address + 72L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+    }
+
+    private abstract static class FloatTransformRawOps {
+        public abstract FloatTransform storeUnsafe(FloatTransform self, long address);
+        public abstract FloatTransform loadUnsafe(long address);
+        public abstract FloatTransform storeDoubleUnsafe(FloatTransform self, long address);
+        public abstract FloatTransform loadDoubleUnsafe(long address);
+    }
+
+    /**
+     * API-backend raw-address kernels of a target without {@code java.lang.foreign.MemorySegment}:
+     * every method throws {@link UnsupportedOperationException} - without a segment view there is no
+     * portable way to dereference a raw {@code long} address. Select {@code StoreLoadBackend.UNSAFE}
+     * to use the raw-address forms on this variant.
+     */
+    private static final class FloatTransformRawOpsApi extends FloatTransformRawOps {
+        public FloatTransform storeUnsafe(FloatTransform self, long address) {
+            throw new UnsupportedOperationException("raw-address store/load requires storeLoadBackend=UNSAFE on this variant: without java.lang.foreign.MemorySegment (JDK 9 / JDK 17 targets) the API backend cannot dereference a raw long address");
+        }
+
+        public FloatTransform loadUnsafe(long address) {
+            throw new UnsupportedOperationException("raw-address store/load requires storeLoadBackend=UNSAFE on this variant: without java.lang.foreign.MemorySegment (JDK 9 / JDK 17 targets) the API backend cannot dereference a raw long address");
+        }
+
+        public FloatTransform storeDoubleUnsafe(FloatTransform self, long address) {
+            throw new UnsupportedOperationException("raw-address store/load requires storeLoadBackend=UNSAFE on this variant: without java.lang.foreign.MemorySegment (JDK 9 / JDK 17 targets) the API backend cannot dereference a raw long address");
+        }
+
+        public FloatTransform loadDoubleUnsafe(long address) {
+            throw new UnsupportedOperationException("raw-address store/load requires storeLoadBackend=UNSAFE on this variant: without java.lang.foreign.MemorySegment (JDK 9 / JDK 17 targets) the API backend cannot dereference a raw long address");
+        }
+    }
+
+    private static final class FloatTransformRawOpsUnsafe extends FloatTransformRawOps {
+        public FloatTransform storeUnsafe(FloatTransform self, long address) {
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            _U.putFloat(address, self.tX);
+            _U.putFloat(address + 4L, self.tY);
+            _U.putFloat(address + 8L, self.tZ);
+            _U.putFloat(address + 12L, self.rX);
+            _U.putFloat(address + 16L, self.rY);
+            _U.putFloat(address + 20L, self.rZ);
+            _U.putFloat(address + 24L, self.rW);
+            _U.putFloat(address + 28L, self.sX);
+            _U.putFloat(address + 32L, self.sY);
+            _U.putFloat(address + 36L, self.sZ);
+            return self;
+        }
+
+        public FloatTransform storeHeap(FloatTransform self, byte[] bytes, long address) {
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            _U.putFloat(bytes, address, self.tX);
+            _U.putFloat(bytes, address + 4L, self.tY);
+            _U.putFloat(bytes, address + 8L, self.tZ);
+            _U.putFloat(bytes, address + 12L, self.rX);
+            _U.putFloat(bytes, address + 16L, self.rY);
+            _U.putFloat(bytes, address + 20L, self.rZ);
+            _U.putFloat(bytes, address + 24L, self.rW);
+            _U.putFloat(bytes, address + 28L, self.sX);
+            _U.putFloat(bytes, address + 32L, self.sY);
+            _U.putFloat(bytes, address + 36L, self.sZ);
+            return self;
+        }
+
+        public FloatTransform loadUnsafe(long address) {
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            float _c0 = _U.getFloat(address);
+            float _c1 = _U.getFloat(address + 4L);
+            float _c2 = _U.getFloat(address + 8L);
+            float _c3 = _U.getFloat(address + 12L);
+            float _c4 = _U.getFloat(address + 16L);
+            float _c5 = _U.getFloat(address + 20L);
+            float _c6 = _U.getFloat(address + 24L);
+            float _c7 = _U.getFloat(address + 28L);
+            float _c8 = _U.getFloat(address + 32L);
+            float _c9 = _U.getFloat(address + 36L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public FloatTransform loadHeap(byte[] bytes, long address) {
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            float _c0 = _U.getFloat(bytes, address);
+            float _c1 = _U.getFloat(bytes, address + 4L);
+            float _c2 = _U.getFloat(bytes, address + 8L);
+            float _c3 = _U.getFloat(bytes, address + 12L);
+            float _c4 = _U.getFloat(bytes, address + 16L);
+            float _c5 = _U.getFloat(bytes, address + 20L);
+            float _c6 = _U.getFloat(bytes, address + 24L);
+            float _c7 = _U.getFloat(bytes, address + 28L);
+            float _c8 = _U.getFloat(bytes, address + 32L);
+            float _c9 = _U.getFloat(bytes, address + 36L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public FloatTransform storeDoubleUnsafe(FloatTransform self, long address) {
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            _U.putDouble(address, self.tX);
+            _U.putDouble(address + 8L, self.tY);
+            _U.putDouble(address + 16L, self.tZ);
+            _U.putDouble(address + 24L, self.rX);
+            _U.putDouble(address + 32L, self.rY);
+            _U.putDouble(address + 40L, self.rZ);
+            _U.putDouble(address + 48L, self.rW);
+            _U.putDouble(address + 56L, self.sX);
+            _U.putDouble(address + 64L, self.sY);
+            _U.putDouble(address + 72L, self.sZ);
+            return self;
+        }
+
+        public FloatTransform storeDoubleHeap(FloatTransform self, byte[] bytes, long address) {
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            _U.putDouble(bytes, address, self.tX);
+            _U.putDouble(bytes, address + 8L, self.tY);
+            _U.putDouble(bytes, address + 16L, self.tZ);
+            _U.putDouble(bytes, address + 24L, self.rX);
+            _U.putDouble(bytes, address + 32L, self.rY);
+            _U.putDouble(bytes, address + 40L, self.rZ);
+            _U.putDouble(bytes, address + 48L, self.rW);
+            _U.putDouble(bytes, address + 56L, self.sX);
+            _U.putDouble(bytes, address + 64L, self.sY);
+            _U.putDouble(bytes, address + 72L, self.sZ);
+            return self;
+        }
+
+        public FloatTransform loadDoubleUnsafe(long address) {
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            float _c0 = (float) _U.getDouble(address);
+            float _c1 = (float) _U.getDouble(address + 8L);
+            float _c2 = (float) _U.getDouble(address + 16L);
+            float _c3 = (float) _U.getDouble(address + 24L);
+            float _c4 = (float) _U.getDouble(address + 32L);
+            float _c5 = (float) _U.getDouble(address + 40L);
+            float _c6 = (float) _U.getDouble(address + 48L);
+            float _c7 = (float) _U.getDouble(address + 56L);
+            float _c8 = (float) _U.getDouble(address + 64L);
+            float _c9 = (float) _U.getDouble(address + 72L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+
+        public FloatTransform loadDoubleHeap(byte[] bytes, long address) {
+            org.joml2.internal.unsafe.UnsafeOps _U = U;
+            float _c0 = (float) _U.getDouble(bytes, address);
+            float _c1 = (float) _U.getDouble(bytes, address + 8L);
+            float _c2 = (float) _U.getDouble(bytes, address + 16L);
+            float _c3 = (float) _U.getDouble(bytes, address + 24L);
+            float _c4 = (float) _U.getDouble(bytes, address + 32L);
+            float _c5 = (float) _U.getDouble(bytes, address + 40L);
+            float _c6 = (float) _U.getDouble(bytes, address + 48L);
+            float _c7 = (float) _U.getDouble(bytes, address + 56L);
+            float _c8 = (float) _U.getDouble(bytes, address + 64L);
+            float _c9 = (float) _U.getDouble(bytes, address + 72L);
+            return new FloatTransform(_c0, _c1, _c2, _c3, _c4, _c5, _c6, _c7, _c8, _c9);
+        }
+    }
+}
